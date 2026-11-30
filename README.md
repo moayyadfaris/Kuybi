@@ -233,7 +233,12 @@ docker run --env-file .env.production kuybi npm run db:seed:acl:prod   # idempot
 
 - **Logs:** structured JSON via Pino, with a request ID (`x-request-id`) on every request
   and sensitive fields redacted
-- **Tracing:** OpenTelemetry, exported over OTLP (`OBSERVABILITY_*` variables)
+- **Tracing:** OpenTelemetry, exported over OTLP (`OBSERVABILITY_*` variables). The API
+  and the worker report as separate services (`OTEL_SERVICE_NAME`, `OTEL_WORKER_SERVICE_NAME`,
+  default `kuybi-worker`) in the same trace: the outbox stores the request's W3C trace
+  context with each job, and BullMQ telemetry (`bullmq-otel`) carries it into the worker,
+  so a job's spans appear under the request that queued it. Log lines carry `trace_id` and
+  `span_id`
 - **Metrics:** Prometheus at `/metrics` (unauthenticated, like most exporters: expose it
   only on the internal network, not through the public load balancer). Includes the
   outbox gauges `outbox_messages{status}` and `outbox_oldest_due_pending_age_seconds`,

@@ -1,6 +1,7 @@
 import { getQueueToken } from '@nestjs/bullmq'
 import { Injectable, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common'
 import { ModuleRef } from '@nestjs/core'
+import { context, propagation, ROOT_CONTEXT } from '@opentelemetry/api'
 import { errorMessage } from '@shared/utils/error.util'
 import { withTimeout } from '@shared/utils/resilience'
 import { Queue } from 'bullmq'
@@ -105,12 +106,19 @@ export class OutboxRelay implements OnApplicationBootstrap, OnApplicationShutdow
   private async dispatch(message: OutboxMessage): Promise<boolean> {
     let timedOut = false
     try {
+      // Queue the job inside the recording request's trace: BullMQ telemetry then makes
+      // its producer span a child of that request and carries the context into the job
+      const parent = message.traceContext
+        ? propagation.extract(ROOT_CONTEXT, message.traceContext)
+        : context.active()
       await withTimeout(
         () =>
-          this.queueFor(message.queue).add(message.jobName, message.payload, {
-            ...message.jobOptions,
-            jobId: message.id
-          }),
+          context.with(parent, () =>
+            this.queueFor(message.queue).add(message.jobName, message.payload, {
+              ...message.jobOptions,
+              jobId: message.id
+            })
+          ),
         this.dispatchTimeoutMs,
         () => (timedOut = true)
       )
