@@ -13,7 +13,16 @@ const logger = new Logger('OpenTelemetry')
 
 let sdk: NodeSDK | undefined
 
-export function initTracing() {
+/**
+ * @param serviceName service.name for this process. The worker passes its own, so API and
+ * worker spans can be told apart in one trace; without it OTEL_SERVICE_NAME (or
+ * kuybi-backend) is used.
+ */
+export function initTracing(serviceName?: string) {
+  // NodeSDK's env resource detector reads OTEL_SERVICE_NAME and wins over the resource
+  // passed below, so an explicit name must be set there for this process
+  if (serviceName) process.env.OTEL_SERVICE_NAME = serviceName
+
   const isEnabled = process.env.OBSERVABILITY_TRACING_ENABLED !== 'false'
 
   if (!isEnabled) {

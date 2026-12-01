@@ -35,6 +35,13 @@ export class OutboxMessage {
   @Column({ type: 'jsonb', default: () => "'{}'" })
   jobOptions: OutboxJobOptions
 
+  /**
+   * W3C trace context (traceparent/tracestate) of the request that recorded the job, so
+   * the job's spans join that request's trace; null when tracing is off
+   */
+  @Column({ type: 'jsonb', nullable: true })
+  traceContext: Record<string, string> | null
+
   @Column({ type: 'varchar', length: 20, default: 'pending' })
   status: OutboxStatus
 

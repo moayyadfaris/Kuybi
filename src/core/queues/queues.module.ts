@@ -1,6 +1,7 @@
 import { BullModule } from '@nestjs/bullmq'
 import { Module } from '@nestjs/common'
 import { ConfigModule, ConfigService } from '@nestjs/config'
+import { BullMQOtel } from 'bullmq-otel'
 
 import { queueConfig, queueConnectionOptions } from './config/queue.config'
 import { QueueName } from './jobs/types'
@@ -26,7 +27,10 @@ import { QueueMetrics } from './queue-metrics'
           db: configService.getOrThrow<number>('redis.queueDb'),
           ...queueConnectionOptions
         },
-        defaultJobOptions: queueConfig.defaultJobOptions
+        defaultJobOptions: queueConfig.defaultJobOptions,
+        // Producer and consumer spans; the trace context travels inside each job, so a
+        // job's spans in the worker join the trace of the request that queued it
+        telemetry: new BullMQOtel({ tracerName: 'kuybi-queues' })
       }),
       inject: [ConfigService]
     }),

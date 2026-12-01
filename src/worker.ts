@@ -1,5 +1,12 @@
+// The import order matters here: tracing must start before the imports below load the
+// libraries it instruments (ioredis, pg), so it is not sorted
+/* eslint-disable simple-import-sort/imports */
+import './tracing.worker'
+
 import { NestFactory } from '@nestjs/core'
 import { PinoLogger } from 'nestjs-pino'
+
+import { shutdownTracing } from '@core/observability/otel-sdk'
 
 import { QueueWorkerModule } from './worker.module'
 
@@ -35,6 +42,8 @@ async function bootstrap() {
 
     try {
       await appContext.close()
+      // Flush remaining spans once no more jobs can produce them
+      await shutdownTracing()
       logger.info({ signal }, 'Queue worker shutdown completed')
       if (shutdownTimer) {
         clearTimeout(shutdownTimer)

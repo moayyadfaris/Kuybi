@@ -70,6 +70,9 @@ failed 1 day (they carry live links).
 
 ## Operating
 
+- **Tracing**: every queue and worker has BullMQ telemetry (`bullmq-otel`). Jobs queued
+  through the outbox carry the trace of the request that recorded them
+  (`outbox_messages.traceContext`), so `add`, `process` and `complete` spans join that trace
 - **Metrics**: `queue_jobs{queue, state}` on `/metrics` (`queue-metrics.ts`); alert rules
   in `docs/observability/alerts/queues.rules.yml` (dead letters, backlog) and
   `outbox.rules.yml` (relay stalled, failed messages).

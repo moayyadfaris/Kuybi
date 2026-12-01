@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
+import { context, propagation } from '@opentelemetry/api'
 import { EntityManager, Repository } from 'typeorm'
 
 import type { QueueName } from '../queues/jobs/types'
@@ -37,8 +38,16 @@ export class OutboxService {
       jobName: job.name,
       payload: job.data as Record<string, unknown>,
       jobOptions: job.options ?? {},
-      availableAt: new Date(Date.now() + (job.delayMs ?? 0))
+      availableAt: new Date(Date.now() + (job.delayMs ?? 0)),
+      traceContext: currentTraceContext()
     })
     return (await repository.save(message)).id
   }
+}
+
+/** The active trace context as W3C headers; null when there is none (tracing off) */
+export function currentTraceContext(): Record<string, string> | null {
+  const carrier: Record<string, string> = {}
+  propagation.inject(context.active(), carrier)
+  return carrier.traceparent ? carrier : null
 }
