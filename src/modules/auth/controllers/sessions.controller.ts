@@ -156,7 +156,7 @@ export class SessionsController {
   async getSession(@Param('id') sessionId: string, @Req() req: AuthenticatedRequest) {
     const session = await this.findOwnSession(sessionId, req.user.id)
     const riskAssessment = await this.sessionsService.assessSessionRisk(sessionId)
-    return { ...session, riskAssessment }
+    return { ...toListedSession(session), riskAssessment }
   }
 
   @Delete(':id')

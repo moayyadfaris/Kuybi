@@ -67,12 +67,32 @@ export function anonymizeIp(ip?: string | null): string | null | undefined {
   return parts.length === 4 ? `${parts[0]}.${parts[1]}.***.***` : ip
 }
 
-/** A session as listed: its state, and the IP masked when asked */
-export function toListedSession(session: Session, filter: SessionFilterDto) {
+/**
+ * A session as the API returns it: its state, and the IP masked when asked.
+ *
+ * An allowlist: do not spread the entity. It carries the refresh token hash and the device
+ * fingerprint, and its metadata repeats the IP address unmasked.
+ */
+export function toListedSession(
+  session: Session & { revokedAt?: Date },
+  { anonymizeData }: Pick<SessionFilterDto, 'anonymizeData'> = {}
+) {
   return {
-    ...session,
-    ipAddress: filter.anonymizeData ? anonymizeIp(session.ipAddress) : session.ipAddress,
-    status: sessionState(session)
+    id: session.id,
+    userId: session.userId,
+    status: sessionState(session),
+    isActive: session.isActive,
+    sessionType: session.sessionType,
+    securityLevel: session.securityLevel,
+    deviceType: session.deviceType,
+    userAgent: session.userAgent,
+    ipAddress: anonymizeData ? anonymizeIp(session.ipAddress) : session.ipAddress,
+    lastActivityAt: session.lastActivityAt,
+    expiresAt: session.expiresAt,
+    createdAt: session.createdAt,
+    updatedAt: session.updatedAt,
+    deletedAt: session.deletedAt,
+    revokedAt: session.revokedAt
   }
 }
 
