@@ -5,16 +5,16 @@ import './tracing'
 
 import { ConfigService } from '@nestjs/config'
 import { NestFactory } from '@nestjs/core'
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { SwaggerModule } from '@nestjs/swagger'
 import { errorMessage, errorStack } from '@shared/utils/error.util'
 import { Request, Response } from 'express'
 import { Logger } from 'nestjs-pino'
 
-import { addProblemResponses } from '@core/http/openapi-problems'
 import { shutdownTracing } from '@core/observability/otel-sdk'
 
 import { AppModule } from './app.module'
 import { configureApp } from './app.setup'
+import { buildOpenApiDocument } from './openapi/build-openapi'
 
 interface HttpConfig {
   host: string
@@ -39,16 +39,7 @@ async function bootstrap() {
 
   // API docs: on in development/test, opt-in elsewhere (SWAGGER_ENABLED=true)
   if (httpConfig.swaggerEnabled) {
-    const swaggerConfig = new DocumentBuilder()
-      .setTitle('Kuybi API')
-      .setDescription('Kuybi admin and public web API')
-      .setVersion('1.0.0')
-      .addServer(`http://${httpConfig.host}:${httpConfig.port}`)
-      .addBearerAuth()
-      .build()
-
-    // Every operation documents its errors as RFC 9457 problems
-    const document = addProblemResponses(SwaggerModule.createDocument(app, swaggerConfig))
+    const document = buildOpenApiDocument(app, `http://${httpConfig.host}:${httpConfig.port}`)
     SwaggerModule.setup('api/docs', app, document, {
       jsonDocumentUrl: 'api/swagger.json'
     })

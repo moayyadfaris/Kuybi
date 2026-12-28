@@ -29,6 +29,7 @@
     "lint:check": "eslint \"{src,test}/**/*.ts\" --max-warnings=0",
     "typecheck": "tsc --noEmit --incremental false -p tsconfig.eslint.json",
     "typecheck:fields": "node scripts/check-property-init.js",
+    "openapi:export": "nest build && node dist/openapi/export-openapi.js",
     "check:module-graph": "node scripts/check-module-graph.js",
     "test": "npm run test:unit",
     "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --config ./jest.unit.config.ts",

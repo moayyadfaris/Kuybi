@@ -45,6 +45,14 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Committed OpenAPI document matches the code
+        run: |
+          npm run openapi:export
+          if ! git diff --exit-code docs/api/openapi.json; then
+            echo "::error::Run npm run openapi:export and commit docs/api/openapi.json"
+            exit 1
+          fi
+
   integration:
     name: Integration tests and coverage
     runs-on: ubuntu-latest
