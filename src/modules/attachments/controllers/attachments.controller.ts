@@ -81,6 +81,7 @@ export class AttachmentsController {
   }
 
   @Post()
+  @ApiOperation({ summary: 'Upload a file' })
   @Idempotent()
   @CheckAbility({ action: Action.Create, subject: Subject.Attachment })
   @UseGuards(UploadBudgetGuard)
@@ -137,6 +138,7 @@ export class AttachmentsController {
   }
 
   @Post('bulk')
+  @ApiOperation({ summary: 'Upload several files' })
   @Idempotent()
   @CheckAbility({ action: Action.Create, subject: Subject.Attachment })
   @UseGuards(UploadBudgetGuard)
@@ -239,6 +241,7 @@ export class AttachmentsController {
   }
 
   @Get()
+  @ApiOperation({ summary: 'List attachments' })
   @CheckAbility({ action: Action.Read, subject: Subject.Attachment })
   @ApiQuery({ name: 'page', required: false, type: 'number' })
   @ApiQuery({ name: 'limit', required: false, type: 'number' })
@@ -263,6 +266,7 @@ export class AttachmentsController {
   }
 
   @Get('stats')
+  @ApiOperation({ summary: 'Get attachment statistics' })
   @CheckAbility({ action: Action.Manage, subject: Subject.All })
   @ApiOkResponse({ description: 'Get attachment statistics' })
   async getStatistics() {
@@ -270,6 +274,7 @@ export class AttachmentsController {
   }
 
   @Get(':id')
+  @ApiOperation({ summary: 'Get an attachment' })
   @CheckAbility({ action: Action.Read, subject: Subject.Attachment })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Attachment details retrieved' })
@@ -278,6 +283,7 @@ export class AttachmentsController {
   }
 
   @Get('user/:userId')
+  @ApiOperation({ summary: "List a user's attachments" })
   @CheckAbility({ action: Action.Read, subject: Subject.Attachment })
   @ApiParam({ name: 'userId', type: 'string' })
   @ApiQuery({ name: 'page', required: false, type: 'number' })
@@ -293,6 +299,7 @@ export class AttachmentsController {
   }
 
   @Patch(':id')
+  @ApiOperation({ summary: 'Update attachment metadata' })
   @CheckAbility({ action: Action.Update, subject: Subject.Attachment })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Attachment metadata updated' })
@@ -305,6 +312,7 @@ export class AttachmentsController {
   }
 
   @Delete(':id')
+  @ApiOperation({ summary: 'Delete an attachment (can be restored)' })
   @CheckAbility({ action: Action.Delete, subject: Subject.Attachment })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Attachment soft deleted' })
@@ -313,6 +321,7 @@ export class AttachmentsController {
   }
 
   @Delete(':id/hard')
+  @ApiOperation({ summary: 'Delete an attachment permanently' })
   @CheckAbility({ action: Action.Manage, subject: Subject.All })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Attachment permanently deleted (admin only)' })
@@ -321,6 +330,7 @@ export class AttachmentsController {
   }
 
   @Post(':id/restore')
+  @ApiOperation({ summary: 'Restore a deleted attachment' })
   @CheckAbility({ action: Action.Restore, subject: Subject.Attachment })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Attachment restored' })
@@ -329,6 +339,7 @@ export class AttachmentsController {
   }
 
   @Post(':id/presigned-url')
+  @ApiOperation({ summary: 'Get a temporary download URL' })
   @CheckAbility({ action: Action.Read, subject: Subject.Attachment })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Presigned URL generated' })
@@ -341,6 +352,7 @@ export class AttachmentsController {
   }
 
   @Get(':id/download')
+  @ApiOperation({ summary: 'Download a file' })
   @CheckAbility({ action: Action.Read, subject: Subject.Attachment })
   @ApiParam({ name: 'id', type: 'string' })
   @ApiOkResponse({ description: 'Attachment downloaded' })

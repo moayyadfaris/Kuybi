@@ -1,7 +1,12 @@
 import { InjectQueue } from '@nestjs/bullmq'
 import { Controller, Get, ServiceUnavailableException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { ApiOkResponse, ApiServiceUnavailableResponse, ApiTags } from '@nestjs/swagger'
+import {
+  ApiOkResponse,
+  ApiOperation,
+  ApiServiceUnavailableResponse,
+  ApiTags
+} from '@nestjs/swagger'
 import {
   DiskHealthIndicator,
   HealthCheck,
@@ -42,6 +47,7 @@ export class HealthController {
   ) {}
 
   @Get()
+  @ApiOperation({ summary: 'Check every dependency' })
   @HealthCheck()
   @ApiOkResponse({ description: 'Every dependency is healthy' })
   @ApiServiceUnavailableResponse({ description: 'A dependency is unhealthy' })
@@ -63,6 +69,7 @@ export class HealthController {
   }
 
   @Get('ready')
+  @ApiOperation({ summary: 'Check readiness (database and cache)' })
   @ApiOkResponse({ description: 'Ready: the database and the cache answer' })
   @ApiServiceUnavailableResponse({ description: 'Not ready' })
   async ready() {
@@ -86,6 +93,7 @@ export class HealthController {
   }
 
   @Get('live')
+  @ApiOperation({ summary: 'Check liveness' })
   @ApiOkResponse({ description: 'Liveness check' })
   live() {
     return { status: 'alive', timestamp: new Date().toISOString() }

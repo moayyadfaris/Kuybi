@@ -1,5 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common'
-import { ApiOkResponse, ApiTags } from '@nestjs/swagger'
+import { ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 
 import { ListCountriesQueryDto } from '../dto/list-countries.query.dto'
 import { CountriesService } from '../services/countries.service'
@@ -10,6 +10,7 @@ export class CountriesController {
   constructor(private readonly countriesService: CountriesService) {}
 
   @Get()
+  @ApiOperation({ summary: 'List countries' })
   @ApiOkResponse({ description: 'Paginated list of countries' })
   async listCountries(@Query() query: ListCountriesQueryDto) {
     return this.countriesService.searchCountries(query)

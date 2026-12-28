@@ -144,6 +144,7 @@
             }
           }
         },
+        "summary": "Check every dependency",
         "tags": [
           "health"
         ]
@@ -188,6 +189,7 @@
             }
           }
         },
+        "summary": "Check readiness (database and cache)",
         "tags": [
           "health"
         ]
@@ -222,6 +224,7 @@
             }
           }
         },
+        "summary": "Check liveness",
         "tags": [
           "health"
         ]
@@ -3621,6 +3624,7 @@
             "bearer": []
           }
         ],
+        "summary": "Upload a file",
         "tags": [
           "attachments"
         ]
@@ -3813,6 +3817,7 @@
             "bearer": []
           }
         ],
+        "summary": "List attachments",
         "tags": [
           "attachments"
         ]
@@ -3916,6 +3921,7 @@
             "bearer": []
           }
         ],
+        "summary": "Upload several files",
         "tags": [
           "attachments"
         ]
@@ -4080,6 +4086,7 @@
             "bearer": []
           }
         ],
+        "summary": "Get attachment statistics",
         "tags": [
           "attachments"
         ]
@@ -4128,6 +4135,7 @@
             "bearer": []
           }
         ],
+        "summary": "Get an attachment",
         "tags": [
           "attachments"
         ]
@@ -4184,6 +4192,7 @@
             "bearer": []
           }
         ],
+        "summary": "Update attachment metadata",
         "tags": [
           "attachments"
         ]
@@ -4230,6 +4239,7 @@
             "bearer": []
           }
         ],
+        "summary": "Delete an attachment (can be restored)",
         "tags": [
           "attachments"
         ]
@@ -4438,6 +4448,7 @@
             "bearer": []
           }
         ],
+        "summary": "List a user's attachments",
         "tags": [
           "attachments"
         ]
@@ -4486,6 +4497,7 @@
             "bearer": []
           }
         ],
+        "summary": "Delete an attachment permanently",
         "tags": [
           "attachments"
         ]
@@ -4534,6 +4546,7 @@
             "bearer": []
           }
         ],
+        "summary": "Restore a deleted attachment",
         "tags": [
           "attachments"
         ]
@@ -4592,6 +4605,7 @@
             "bearer": []
           }
         ],
+        "summary": "Get a temporary download URL",
         "tags": [
           "attachments"
         ]
@@ -4640,6 +4654,7 @@
             "bearer": []
           }
         ],
+        "summary": "Download a file",
         "tags": [
           "attachments"
         ]
@@ -4684,6 +4699,7 @@
             }
           }
         },
+        "summary": "Log in",
         "tags": [
           "auth"
         ]
@@ -4728,6 +4744,7 @@
             }
           }
         },
+        "summary": "Refresh an access token",
         "tags": [
           "auth"
         ]
@@ -4777,6 +4794,7 @@
             "bearer": []
           }
         ],
+        "summary": "Log out",
         "tags": [
           "auth"
         ]
@@ -6850,6 +6868,7 @@
             }
           }
         },
+        "summary": "List countries",
         "tags": [
           "countries"
         ]

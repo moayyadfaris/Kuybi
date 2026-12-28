@@ -1,5 +1,5 @@
 import { Body, Controller, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { seconds, Throttle } from '@nestjs/throttler'
 import { clientIp } from '@shared/utils/request.util'
 import { Request } from 'express'
@@ -31,6 +31,7 @@ export class AuthController {
   ) {}
 
   @Post('login')
+  @ApiOperation({ summary: 'Log in' })
   @Throttle({ default: { limit: 5, ttl: seconds(60) } })
   @ApiOkResponse({ description: 'Returns access & refresh tokens with user profile' })
   async login(@Body() body: LoginDto, @Req() req: Request) {
@@ -54,6 +55,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @ApiOperation({ summary: 'Refresh an access token' })
   @ApiOkResponse({ description: 'Returns a new access token using a valid refresh token' })
   async refresh(@Body() body: RefreshTokenDto, @Req() req: Request) {
     return this.authService.refresh(body.refreshToken, {
@@ -64,6 +66,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @ApiOperation({ summary: 'Log out' })
   @ApiBearerAuth()
   @UseGuards(JwtAuthGuard)
   @ApiOkResponse({ description: 'Invalidates refresh token and terminates session(s)' })
