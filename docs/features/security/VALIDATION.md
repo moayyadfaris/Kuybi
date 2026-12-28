@@ -11,8 +11,10 @@ Comprehensive input sanitization and validation following NestJS best practices.
 > - **Available but not applied anywhere:** `SanitizationPipe`, `HtmlSanitizationPipe`,
 >   `PayloadSizePipe` and the `@Sanitize*` / `@Trim` / `@RemoveScripts` decorators. They are
 >   used only by `src/shared/dto/example-secure.dto.ts`. The sections below describe how to
->   adopt them; until then, user-supplied HTML (for example story `details`) is stored as
->   submitted and must be escaped or sanitized by the client that renders it.
+>   adopt them.
+> - **Rich text** (WYSIWYG fields, story `details`) is sanitized by the services that store
+>   it, with `src/shared/utils/html-sanitize.util.ts`. Every other text field is stored as
+>   submitted and must be escaped by the client that renders it.
 
 ## Architecture
 

@@ -271,9 +271,9 @@ docker compose -f docker-compose.observability.yml up -d
   (read-only).
 
 What is and is not applied is documented in
-[docs/features/security/VALIDATION.md](./docs/features/security/VALIDATION.md). User-supplied
-rich text (WYSIWYG fields, story details) is stored as submitted and must be escaped or
-sanitized by the client that renders it.
+[docs/features/security/VALIDATION.md](./docs/features/security/VALIDATION.md). HTML in
+rich text (WYSIWYG fields, story details) is reduced to safe tags before it is stored.
+Every other text field is stored as submitted: escape it where you show it.
 
 To report a vulnerability, email **moayyadzf@gmail.com** rather than opening a public
 issue.
