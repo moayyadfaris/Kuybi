@@ -2,12 +2,16 @@ import { createBullBoard } from '@bull-board/api'
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter'
 import { ExpressAdapter } from '@bull-board/express'
 import { Queue } from 'bullmq'
+import { config as loadEnv } from 'dotenv'
 import express from 'express'
 import basicAuth from 'express-basic-auth'
 
 import { QueueName } from '@core/queues/jobs/types'
 
 import { dashboardHealth, dashboardSettings, startupLines } from './dashboard-settings'
+
+// No ConfigModule here to read .env; variables already set win over the file
+loadEnv()
 
 /**
  * Bull Board Dashboard
