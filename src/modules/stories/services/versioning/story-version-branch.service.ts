@@ -4,6 +4,7 @@ import {
   Injectable,
   NotFoundException
 } from '@nestjs/common'
+import { sanitizeMarkup } from '@shared/utils/html-sanitize.util'
 import { PinoLogger } from 'nestjs-pino'
 
 import { VersionDiff } from '../../dto/version/version-comparison.dto'
@@ -129,6 +130,8 @@ export class StoryVersionBranchService {
     }
 
     const merged = mergeSnapshots(sourceSnapshot, resolveConflicts)
+    // Resolutions come from the request body
+    if (typeof merged.details === 'string') merged.details = sanitizeMarkup(merged.details)
     const diff = diffSnapshots(targetSnapshot, merged)
 
     const mergeVersion = Object.assign(new StoryVersion(), versionContentFromSnapshot(merged), {

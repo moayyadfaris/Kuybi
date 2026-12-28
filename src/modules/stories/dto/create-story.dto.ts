@@ -31,7 +31,8 @@ export class CreateStoryDto {
   title: string
 
   @ApiPropertyOptional({
-    description: 'Story details/content',
+    description:
+      'Story text, plain or HTML. Unsafe HTML (scripts, event handlers, styles) is removed.',
     minLength: 10,
     maxLength: 10000,
     example: 'Detailed story content...'

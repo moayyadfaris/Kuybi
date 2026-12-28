@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { versionConflict } from '@shared/errors'
 import { errorMessage } from '@shared/utils/error.util'
+import { sanitizeMarkup } from '@shared/utils/html-sanitize.util'
 import { PinoLogger } from 'nestjs-pino'
 
 import { Action } from '@modules/acl'
@@ -58,6 +59,7 @@ export class StoriesService {
     const userId = currentUser.id
     const { categoryIds, tagIds, tags, ...storyData } = createStoryDto
     storyData.status = storyData.status ?? StoryStatus.DRAFT
+    if (storyData.details) storyData.details = sanitizeMarkup(storyData.details)
 
     // Authors may create drafts or submit for review; anything else needs Publish
     assertStatusTransition(undefined, storyData.status)
@@ -209,6 +211,8 @@ export class StoriesService {
 
     const { tags, categoryIds, tagIds, version, ...updateData } = updateStoryDto
     const expectedVersion = version ?? story.version
+    // Also covers a rollback to a version saved before story text was sanitized
+    if (updateData.details) updateData.details = sanitizeMarkup(updateData.details)
 
     // A status change through PATCH follows the same rules as PATCH /status: valid
     // transition, and Publish for editorial statuses
