@@ -1,6 +1,23 @@
-import { Body, Controller, Post, Req, UnauthorizedException, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger'
-import { seconds, Throttle } from '@nestjs/throttler'
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Req,
+  UnauthorizedException,
+  UseGuards
+} from '@nestjs/common'
+import {
+  ApiBearerAuth,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags
+} from '@nestjs/swagger'
+import { seconds, SkipThrottle, Throttle } from '@nestjs/throttler'
 import { clientIp } from '@shared/utils/request.util'
 import { Request } from 'express'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
@@ -64,6 +81,24 @@ export class AuthController {
       deviceType: body.deviceType
     })
   }
+
+  /** JwtAuthGuard makes every check; reaching the handler is the answer */
+  @Get('session/check')
+  // Another service asks for all its users from one address. An invalid token is refused
+  // by its signature, before any query.
+  @SkipThrottle()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Header('Cache-Control', 'no-store')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Check that the session is still valid',
+    description:
+      'For services that accept Kuybi access tokens and must know at once about a sign-out ' +
+      'or a deactivated account, instead of when the token expires.'
+  })
+  @ApiNoContentResponse({ description: 'The token, its session and its user are valid' })
+  checkSession(): void {}
 
   @Post('logout')
   @ApiOperation({ summary: 'Log out' })

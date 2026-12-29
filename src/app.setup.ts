@@ -4,6 +4,7 @@ import { validationExceptionFactory } from '@shared/errors'
 import { HttpExceptionFilter } from '@shared/filters/http-exception.filter'
 import { RequestIdInterceptor } from '@shared/interceptors/request-id.interceptor'
 import { TransformInterceptor } from '@shared/interceptors/transform.interceptor'
+import { RAW_PATHS } from '@shared/utils/raw-paths'
 import { TrustProxySetting } from '@shared/utils/request.util'
 import compression from 'compression'
 import helmet from 'helmet'
@@ -71,8 +72,8 @@ export function configureApp(app: INestApplication): void {
   })
 
   // Admin API: /api/v1/*, public web API: /api/web/v1/* (versions live in the controller
-  // paths). /metrics stays unprefixed for Prometheus.
-  app.setGlobalPrefix('api', { exclude: ['/metrics'] })
+  // paths). /metrics and the public keys stay unprefixed.
+  app.setGlobalPrefix('api', { exclude: RAW_PATHS })
 
   const compressionConfig = configService.get<CompressionConfig>('compression', {
     enabled: true,

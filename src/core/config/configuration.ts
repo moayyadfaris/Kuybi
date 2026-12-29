@@ -132,6 +132,11 @@ export default () => {
     },
     auth: {
       jwtSecret: process.env.JWT_SECRET,
+      // Shared sign-in (docs/adr/0013); no file: tokens are signed with jwtSecret
+      jwtKeysFile: process.env.JWT_KEYS_FILE || '',
+      jwtActiveKey: process.env.JWT_ACTIVE_KEY || '',
+      jwtIssuer: process.env.JWT_ISSUER || 'kuybi',
+      jwtAudience: process.env.JWT_AUDIENCE || 'kuybi',
       jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '10m',
       // Lifetime of a session and its refresh token (JWT_REFRESH_EXPIRES_IN, e.g. 30d)
       sessionDays: parseDurationDays(process.env.JWT_REFRESH_EXPIRES_IN || '7d'),

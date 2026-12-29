@@ -6,6 +6,7 @@
  * applies the Swagger plugin that documents the DTO fields.
  */
 import { NestFactory } from '@nestjs/core'
+import { RAW_PATHS } from '@shared/utils/raw-paths'
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -35,7 +36,7 @@ async function exportOpenApi(): Promise<void> {
     logger: ['error']
   })
   // As in configureApp(), which needs providers that preview mode does not create
-  app.setGlobalPrefix('api', { exclude: ['/metrics'] })
+  app.setGlobalPrefix('api', { exclude: RAW_PATHS })
 
   const document = toPublicDocument(buildOpenApiDocument(app, 'http://localhost:4040'))
   writeFileSync(OUTPUT, `${JSON.stringify(document, null, 2)}\n`)

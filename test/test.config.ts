@@ -39,6 +39,8 @@ export const testConfig = {
     jwtSecret: 'test-secret-key-do-not-use-in-production',
     jwtRefreshSecret: 'test-refresh-secret-key',
     jwtAccessExpiresIn: '1h',
+    jwtIssuer: 'kuybi',
+    jwtAudience: 'kuybi',
     sessionDays: 7
   },
   aws: {

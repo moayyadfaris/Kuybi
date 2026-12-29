@@ -106,17 +106,18 @@ development.
 All configuration comes from environment variables; [`.env.example`](./.env.example)
 documents every option. The important ones:
 
-| Variable                                                                            | Notes                                                 |
-| ----------------------------------------------------------------------------------- | ----------------------------------------------------- |
-| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`                       | PostgreSQL connection                                 |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`                                        | Cache (`REDIS_DB`) and queues (`REDIS_QUEUE_DB`)      |
-| `JWT_SECRET`                                                                        | **Required.** Generate with `openssl rand -base64 48` |
-| `CORS_ORIGIN`                                                                       | Comma-separated list of allowed origins               |
-| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BASE_URL` | Attachment storage                                    |
-| `SMTP_*`                                                                            | Outgoing email                                        |
-| `BULL_BOARD_PASSWORD`                                                               | **Required** to start the dashboard                   |
-| `SWAGGER_ENABLED`                                                                   | Defaults to on outside production, off in production  |
-| `SENTRY_DSN`, `OBSERVABILITY_*`                                                     | Error tracking and tracing                            |
+| Variable                                                                            | Notes                                                                             |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`                       | PostgreSQL connection                                                             |
+| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`                                        | Cache (`REDIS_DB`) and queues (`REDIS_QUEUE_DB`)                                  |
+| `JWT_SECRET`                                                                        | **Required.** Generate with `openssl rand -base64 48`                             |
+| `JWT_KEYS_FILE`, `JWT_ACTIVE_KEY`                                                   | Optional: [sign-in shared with other services](./docs/adr/0013-shared-sign-in.md) |
+| `CORS_ORIGIN`                                                                       | Comma-separated list of allowed origins                                           |
+| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BASE_URL` | Attachment storage                                                                |
+| `SMTP_*`                                                                            | Outgoing email                                                                    |
+| `BULL_BOARD_PASSWORD`                                                               | **Required** to start the dashboard                                               |
+| `SWAGGER_ENABLED`                                                                   | Defaults to on outside production, off in production                              |
+| `SENTRY_DSN`, `OBSERVABILITY_*`                                                     | Error tracking and tracing                                                        |
 
 **In production (`NODE_ENV=production`) the API refuses to start** if `JWT_SECRET` is
 missing, shorter than 32 characters or a placeholder, or if `DB_PASSWORD` is missing.

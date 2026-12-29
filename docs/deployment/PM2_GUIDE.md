@@ -246,7 +246,7 @@ pm2 start ecosystem.config.js --env production --env-file .env.production
 **Authentication:**
 
 - `JWT_SECRET` - JWT signing secret (CHANGE IN PRODUCTION!)
-- `JWT_ACCESS_EXPIRES_IN` - Access token TTL (default: 1h)
+- `JWT_ACCESS_EXPIRES_IN` - Access token TTL (default: 10m)
 - `JWT_REFRESH_EXPIRES_IN` - Refresh token TTL (default: 7d)
 
 **Bull Board:**

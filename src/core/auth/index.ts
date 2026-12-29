@@ -12,3 +12,4 @@ export {
 export { GetUser } from './get-user.decorator'
 export { JwtAuthGuard } from './jwt-auth.guard'
 export { OptionalJwtAuthGuard } from './optional-jwt-auth.guard'
+export { PUBLISHED_KEY_ALGORITHM, TokenKeyring } from './token-keyring'

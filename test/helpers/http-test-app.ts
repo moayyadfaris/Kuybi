@@ -42,23 +42,34 @@ export interface HttpTestApp {
   close: () => Promise<void>
 }
 
+/** Shared sign-in, off in tests unless asked for */
+interface TokenKeySettings {
+  jwtKeysFile?: string
+  jwtActiveKey?: string
+}
+
 const PASSWORD = 'Password123!'
 
 /**
  * The production HTTP pipeline (configureApp) over real Postgres, the production ACL
  * (seeded roles and permissions) and the in-memory cache, with auth, users and acl
- * loaded plus the feature modules under test. `resetTables` are truncated first.
+ * loaded plus the feature modules under test. `resetTables` are truncated first; `auth`
+ * overrides auth settings.
  */
 export async function createHttpTestApp(
   modules: Array<Type<unknown> | DynamicModule>,
-  options: { resetTables?: string[] } = {}
+  options: {
+    resetTables?: string[]
+    auth?: Partial<typeof testConfig.auth> & TokenKeySettings
+  } = {}
 ): Promise<HttpTestApp> {
   const cache = new InMemoryCacheService()
+  const config = { ...testConfig, auth: { ...testConfig.auth, ...options.auth } }
   const moduleRef = await Test.createTestingModule({
     imports: [
       EventsModule,
       SentryModule.forRoot(),
-      ConfigModule.forRoot({ isGlobal: true, load: [() => testConfig] }),
+      ConfigModule.forRoot({ isGlobal: true, load: [() => config] }),
       LoggerModule.forRoot({ pinoHttp: { level: 'silent' } }),
       TypeOrmModule.forRoot({
         type: 'postgres',

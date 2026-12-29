@@ -68,6 +68,23 @@ class EnvironmentVariables {
   @IsOptional()
   JWT_ACCESS_EXPIRES_IN?: string
 
+  // Shared sign-in: TokenKeyring checks the file and the key when the app starts
+  @IsString()
+  @IsOptional()
+  JWT_KEYS_FILE?: string
+
+  @IsString()
+  @IsOptional()
+  JWT_ACTIVE_KEY?: string
+
+  @IsString()
+  @IsOptional()
+  JWT_ISSUER?: string
+
+  @IsString()
+  @IsOptional()
+  JWT_AUDIENCE?: string
+
   // Sessions one user may hold at once
   @Type(() => Number)
   @IsInt()

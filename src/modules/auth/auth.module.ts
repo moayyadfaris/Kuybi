@@ -1,21 +1,22 @@
 import { BullModule } from '@nestjs/bullmq'
 import { Module } from '@nestjs/common'
-import { ConfigModule, ConfigService } from '@nestjs/config'
+import { ConfigService } from '@nestjs/config'
 import { JwtModule } from '@nestjs/jwt'
 import { PassportModule } from '@nestjs/passport'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { EmailModule } from '@infrastructure/email'
-import type { StringValue } from 'ms'
 
 import { AclModule } from '@modules/acl'
 import { AuditModule } from '@modules/audit'
 import { UsersModule } from '@modules/users'
 
+import { TokenKeyring } from '@core/auth'
 import { MetricsModule } from '@core/observability/metrics.module'
 import { QueueName } from '@core/queues/jobs/types'
 import { SecurityModule } from '@core/security'
 
 import { AuthController } from './controllers/auth.controller'
+import { JwksController } from './controllers/jwks.controller'
 import { PasswordController } from './controllers/password.controller'
 import { RegistrationController } from './controllers/registration.controller'
 import { SessionsController } from './controllers/sessions.controller'
@@ -53,19 +54,26 @@ import {
       name: QueueName.ACCOUNT_SECURITY
     }),
     PassportModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('auth.jwtSecret'),
-        signOptions: {
-          expiresIn: configService.get<string>('auth.jwtAccessExpiresIn') as StringValue
-        }
-      })
-    })
+    // AccessTokenService passes the key and the lifetime with each token
+    JwtModule.register({})
   ],
-  controllers: [AuthController, RegistrationController, PasswordController, SessionsController],
+  controllers: [
+    AuthController,
+    RegistrationController,
+    PasswordController,
+    SessionsController,
+    JwksController
+  ],
   providers: [
+    {
+      provide: TokenKeyring,
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) =>
+        TokenKeyring.load({
+          file: configService.get<string>('auth.jwtKeysFile'),
+          activeKey: configService.get<string>('auth.jwtActiveKey')
+        })
+    },
     AuthService,
     PasswordPolicyService,
     AccessTokenService,

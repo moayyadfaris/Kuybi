@@ -4754,6 +4754,47 @@
         ]
       }
     },
+    "/api/v1/auth/session/check": {
+      "get": {
+        "description": "For services that accept Kuybi access tokens and must know at once about a sign-out or a deactivated account, instead of when the token expires.",
+        "operationId": "AuthController_checkSession",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "The token, its session and its user are valid"
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Check that the session is still valid",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/logout": {
       "post": {
         "operationId": "AuthController_logout",
@@ -6749,6 +6790,104 @@
         "summary": "Delete sessions that ended long ago (super-admin only)",
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/.well-known/jwks.json": {
+      "get": {
+        "description": "A JWK set (RFC 7517). Empty while shared sign-in is off.",
+        "operationId": "JwksController_keys",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "keys"
+                  ],
+                  "properties": {
+                    "keys": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": [
+                          "kid",
+                          "kty",
+                          "crv",
+                          "x",
+                          "y",
+                          "use",
+                          "alg"
+                        ],
+                        "properties": {
+                          "kid": {
+                            "type": "string"
+                          },
+                          "kty": {
+                            "type": "string",
+                            "enum": [
+                              "EC"
+                            ]
+                          },
+                          "crv": {
+                            "type": "string",
+                            "enum": [
+                              "P-256"
+                            ]
+                          },
+                          "x": {
+                            "type": "string"
+                          },
+                          "y": {
+                            "type": "string"
+                          },
+                          "use": {
+                            "type": "string",
+                            "enum": [
+                              "sig"
+                            ]
+                          },
+                          "alg": {
+                            "type": "string",
+                            "enum": [
+                              "ES256"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "4XX": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "5XX": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Public keys for checking access tokens",
+        "tags": [
+          "auth"
         ]
       }
     },

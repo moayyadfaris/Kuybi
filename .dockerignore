@@ -2,6 +2,7 @@ node_modules
 dist
 coverage
 logs
+keys
 test
 docs
 .git

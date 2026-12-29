@@ -8,7 +8,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt'
 
 import { UserRepository } from '@modules/users'
 
-import { PASSWORD_CHANGE_TOKEN_SCOPE } from '@core/auth'
+import { PASSWORD_CHANGE_TOKEN_SCOPE, PUBLISHED_KEY_ALGORITHM, TokenKeyring } from '@core/auth'
 
 import { SessionRepository } from '../repositories/session.repository'
 import { TokenBlacklistService } from '../services/token-blacklist.service'
@@ -26,15 +26,26 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     @InjectPinoLogger(JwtStrategy.name)
     private readonly logger: PinoLogger,
-    private readonly configService: ConfigService,
+    configService: ConfigService,
+    keyring: TokenKeyring,
     private readonly tokenBlacklistService: TokenBlacklistService,
     private readonly userRepository: UserRepository,
     private readonly sessionRepository: SessionRepository
   ) {
+    const secret = configService.getOrThrow<string>('auth.jwtSecret')
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
       ignoreExpiration: false,
-      secretOrKey: configService.getOrThrow<string>('auth.jwtSecret'),
+      algorithms: ['HS256', PUBLISHED_KEY_ALGORITHM],
+      // Both kinds are accepted, so turning keys on (or off) signs nobody out
+      secretOrKeyProvider: (_req, token: string, done) => {
+        try {
+          // jsonwebtoken takes a KeyObject; only passport-jwt's types do not say so
+          done(null, keyring.verificationKeyFor(token, secret) as string)
+        } catch (error) {
+          done(error)
+        }
+      },
       passReqToCallback: true
     })
   }

@@ -22,6 +22,9 @@ temp/
 !.env.test.example
 !.env.example
 
+# Private signing keys (npm run keys:generate)
+/keys/
+
 # Logs
 logs/
 *.log

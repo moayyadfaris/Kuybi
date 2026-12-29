@@ -1,4 +1,5 @@
 import { CallHandler, ExecutionContext, Injectable, NestInterceptor } from '@nestjs/common'
+import { isRawPath } from '@shared/utils/raw-paths'
 import { Request } from 'express'
 import { Observable } from 'rxjs'
 import { map } from 'rxjs/operators'
@@ -12,7 +13,7 @@ export class RequestIdInterceptor implements NestInterceptor {
     const request = httpContext.getRequest<Request & { id?: string; requestId?: string }>()
     const requestId = request?.id || request?.requestId
 
-    if (!requestId) {
+    if (!requestId || isRawPath(request.url)) {
       return next.handle()
     }
 
