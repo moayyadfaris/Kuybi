@@ -36,7 +36,8 @@ describe('validationExceptionFactory', () => {
     whitelist: true,
     forbidNonWhitelisted: true,
     transform: true,
-    exceptionFactory: validationExceptionFactory
+    exceptionFactory: validationExceptionFactory,
+    validationError: { target: true }
   })
   const meta: ArgumentMetadata = { type: 'body', metatype: SignUp }
 

@@ -135,6 +135,16 @@ describe('Error codes', () => {
       ])
     )
 
+    const short = await t
+      .http()
+      .post('/api/v1/stories')
+      .set(member.auth)
+      .send({ title: 'A story', details: 'short', type: 'STORY', priority: 'NORMAL' })
+      .expect(400)
+    expect(short.body.errors).toEqual([
+      expect.objectContaining({ pointer: '/details', code: 'MIN_LENGTH', params: { min: 10 } })
+    ])
+
     const missing = await t.http().get('/api/v1/stories/999999').set(member.auth).expect(404)
     expect(codeOf(missing)).toBe('NOT_FOUND')
   })

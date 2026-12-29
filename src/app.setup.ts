@@ -103,7 +103,10 @@ export function configureApp(app: INestApplication): void {
       transform: true,
       transformOptions: { enableImplicitConversion: true },
       // One FieldError per failed constraint (problem `errors`), not a list of sentences
-      exceptionFactory: validationExceptionFactory
+      exceptionFactory: validationExceptionFactory,
+      // The factory needs the class of the validated object to look up `params`, and Nest
+      // leaves the object out by default. The factory never sends it.
+      validationError: { target: true }
     })
   )
 

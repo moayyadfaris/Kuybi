@@ -3770,7 +3770,9 @@
                 "originalName",
                 "downloadCount"
               ],
-              "type": "string"
+              "type": "string",
+              "default": "createdAt",
+              "example": "createdAt"
             }
           },
           {
@@ -3783,7 +3785,9 @@
                 "ASC",
                 "DESC"
               ],
-              "type": "string"
+              "type": "string",
+              "default": "DESC",
+              "example": "DESC"
             }
           }
         ],
