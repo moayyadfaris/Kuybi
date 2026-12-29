@@ -155,6 +155,46 @@ describe('Story versions', () => {
     expect(list.body.data.length).toBe(2)
   })
 
+  it('keeps the original text when nobody saved a version before the first edit', async () => {
+    await http()
+      .patch(`/api/v1/stories/${story.id}`)
+      .set(auth())
+      .send({ title: 'Edited', details: '<p>Edited</p>' })
+      .expect(200)
+    await rename('Edited again')
+
+    const saved = await versions()
+    expect(saved.map(v => v.title)).toEqual(['Original title', 'Edited', 'Edited again'])
+    expect(saved[0]).toMatchObject({
+      versionNumber: 1,
+      versionLabel: 'Original',
+      versionType: VersionType.AUTO,
+      details: story.details,
+      createdBy: userId,
+      // Never cleaned up, however many edits follow
+      isPinned: true
+    })
+    expect(saved[1].parentVersionId).toBe(saved[0].id)
+
+    await http()
+      .post(`${base()}/rollback`)
+      .set(auth())
+      .send({ versionNumber: 1, commitMessage: 'undo' })
+      .expect(200)
+    const restored = await dataSource.getRepository(Story).findOneByOrFail({ id: story.id })
+    expect(restored).toMatchObject({ title: 'Original title', details: story.details })
+  })
+
+  it('saves the original once when the first edits arrive together', async () => {
+    const results = await Promise.all(
+      ['One', 'Two', 'Three', 'Four'].map(title =>
+        http().patch(`/api/v1/stories/${story.id}`).set(auth()).send({ title, version: 1 })
+      )
+    )
+    expect(results.map(r => r.status).sort()).toEqual([200, 409, 409, 409])
+    expect((await versions()).filter(v => v.title === 'Original title')).toHaveLength(1)
+  })
+
   it('compares two versions field by field', async () => {
     await snapshot()
     await rename('Changed')

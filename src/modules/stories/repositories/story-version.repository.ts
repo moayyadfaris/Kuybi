@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { In, Repository } from 'typeorm'
+import { EntityManager, In, Repository } from 'typeorm'
 
 import { CacheService } from '@core/cache/services/cache.service'
 import { BaseRepository } from '@core/database/repositories/base.repository'
@@ -304,20 +304,36 @@ export class StoryVersionRepository extends BaseRepository<StoryVersion> {
    * queue up instead of reading the same MAX (UQ_STORY_VERSIONS_STORY_NUMBER backs this).
    */
   async insertNumbered(version: StoryVersion): Promise<StoryVersion> {
+    return this.transaction(manager => this.insertNext(manager, version), { touched: [] })
+  }
+
+  /**
+   * Inserts the version only if its branch has none yet, checked under the same lock, so
+   * concurrent callers insert one. Null when the branch already has a version.
+   */
+  async insertFirstOnBranch(version: StoryVersion): Promise<StoryVersion | null> {
     return this.transaction(
       async manager => {
-        await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [
-          VERSION_NUMBER_LOCK,
-          version.storyId
-        ])
-        const [{ max }] = await manager.query(
-          'SELECT MAX("versionNumber") AS max FROM story_versions WHERE "storyId" = $1',
-          [version.storyId]
-        )
-        version.versionNumber = (max ?? 0) + 1
-        return manager.save(version)
+        await this.lockNumbering(manager, version.storyId)
+        const { storyId, branchName } = version
+        if (await manager.existsBy(StoryVersion, { storyId, branchName })) return null
+        return this.insertNext(manager, version)
       },
       { touched: [] }
     )
+  }
+
+  private async lockNumbering(manager: EntityManager, storyId: number): Promise<void> {
+    await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [VERSION_NUMBER_LOCK, storyId])
+  }
+
+  private async insertNext(manager: EntityManager, version: StoryVersion): Promise<StoryVersion> {
+    await this.lockNumbering(manager, version.storyId)
+    const [{ max }] = await manager.query(
+      'SELECT MAX("versionNumber") AS max FROM story_versions WHERE "storyId" = $1',
+      [version.storyId]
+    )
+    version.versionNumber = (max ?? 0) + 1
+    return manager.save(version)
   }
 }

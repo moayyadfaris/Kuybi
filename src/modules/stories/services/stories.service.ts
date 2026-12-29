@@ -192,7 +192,8 @@ export class StoriesService {
   /**
    * Field changes and the replacement tag/category sets are written in one transaction.
    * An automatic version is recorded after it commits (best effort), unless the caller
-   * records its own (`recordVersion: false`, as a rollback does).
+   * records its own (`recordVersion: false`, as a rollback does). Before the first edit the
+   * original is recorded too; if that fails, so does the edit, as it would lose the text.
    */
   async update(
     id: number,
@@ -236,6 +237,14 @@ export class StoriesService {
       tagIds?.length || tags?.length
         ? await this.storyRelationshipService.resolveAndCreateTags(tagIds, tags, userId)
         : undefined
+
+    if (await this.versionService.needsOriginal(id)) {
+      // Read past the cache: this is the only copy of the text the edit replaces
+      await this.versionService.recordOriginal(
+        await this.findOne(id, { bypassCache: true }),
+        userId
+      )
+    }
 
     await this.storyRepository.transaction(
       async manager => {

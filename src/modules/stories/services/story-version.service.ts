@@ -18,6 +18,8 @@ import {
   versionContentOfStory
 } from './versioning/version-snapshot'
 
+const MAIN_BRANCH = 'main'
+
 /**
  * Linear version history of a story: snapshot, list, get, rollback, tag. Branches and
  * merges are in StoryVersionBranchService; the snapshot/diff logic is pure, in
@@ -39,7 +41,7 @@ export class StoryVersionService {
       'Creating story version'
     )
 
-    const branchName = dto.branchName || 'main'
+    const branchName = dto.branchName || MAIN_BRANCH
     const previousVersion = await this.versionRepository.getLatestVersion(story.id, branchName)
     const snapshot = snapshotOfStory(story)
     const hash = contentHash(snapshot)
@@ -86,6 +88,36 @@ export class StoryVersionService {
     )
 
     return saved
+  }
+
+  /** True when an edit would lose the story's current text: `main` has no version of it */
+  async needsOriginal(storyId: number): Promise<boolean> {
+    return !(await this.versionRepository.getLatestVersion(storyId, MAIN_BRANCH))
+  }
+
+  /**
+   * Records the story as it is before its first edit, by whoever last wrote it. Pinned, so
+   * the cleanup of automatic versions keeps it. Does nothing when `main` has a version.
+   */
+  async recordOriginal(story: Story, editorId: string): Promise<void> {
+    const version = Object.assign(new StoryVersion(), versionContentOfStory(story), {
+      storyId: story.id,
+      versionLabel: 'Original',
+      versionType: VersionType.AUTO,
+      status: VersionStatus.ARCHIVED,
+      branchName: MAIN_BRANCH,
+      commitMessage: 'Automatic version created before the first edit',
+      isPinned: true,
+      changeSummary: 'Initial version',
+      contentHash: contentHash(snapshotOfStory(story)),
+      // Only ids the database clears when the user is deleted, so this cannot fail on one
+      createdBy: story.lastModifiedBy ?? story.userId ?? editorId
+    })
+
+    const saved = await this.versionRepository.insertFirstOnBranch(version)
+    if (saved) {
+      this.logger.info({ storyId: story.id, versionId: saved.id }, 'Original story recorded')
+    }
   }
 
   /** Newest first, optionally on one branch */
