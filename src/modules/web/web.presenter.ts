@@ -6,6 +6,7 @@
  * hash), contact details, staff notes, precise locations and attachment encryption keys.
  */
 import { Injectable } from '@nestjs/common'
+import { sanitizeMarkup } from '@shared/utils/html-sanitize.util'
 
 import { AttachmentPresenter } from '@modules/attachments'
 import { Attachment } from '@modules/attachments/entities'
@@ -36,7 +37,8 @@ export class WebPresenter {
     return {
       id: story.id,
       title: story.title,
-      details: story.details,
+      // Sanitized on write too; rows stored before that are cleaned here
+      details: story.details && sanitizeMarkup(story.details),
       type: story.type,
       priority: story.priority,
       city: story.city,

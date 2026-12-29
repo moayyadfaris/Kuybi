@@ -78,6 +78,19 @@ export function sanitizeRichText(html: string, options: RichTextOptions = {}): s
   }
 }
 
+/** Where a browser may start reading a tag, a comment or a declaration */
+const MARKUP = /<[a-z/!?]/i
+
+/**
+ * Text that may be plain or HTML. Markup goes through sanitizeRichText; plain text comes
+ * back as typed, because sanitizing would turn "Tom & Jerry" into "Tom &amp; Jerry" for
+ * clients that show or edit it as text. Safe to use as the content of an HTML element,
+ * not inside an attribute.
+ */
+export function sanitizeMarkup(text: string): string {
+  return MARKUP.test(text) ? sanitizeRichText(text) : text
+}
+
 /** The text of HTML, every tag removed (content kept) */
 export function stripHtml(html: string): string {
   // A regex like /<[^>]*>/ leaves unclosed tags ("<img src=x onerror=...") behind

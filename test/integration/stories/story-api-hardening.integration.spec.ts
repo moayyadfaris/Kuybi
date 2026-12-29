@@ -124,6 +124,29 @@ describe('Stories API hardening', () => {
     })
   })
 
+  it('stores story text without scripts, and plain text as typed', async () => {
+    const attack = 'Stalls open at six<script>alert(1)</script><img src=x onerror=alert(1)>'
+    const clean = 'Stalls open at six<img>'
+    const plain = 'Tom & Jerry: a < b, "quoted"'
+
+    const created = await t
+      .http()
+      .post('/api/v1/stories')
+      .set(owner.auth)
+      .send({ title: 'Night market', details: attack, type: 'STORY', priority: 'NORMAL' })
+      .expect(201)
+    const { id } = created.body.data
+    expect(created.body.data.details).toBe(clean)
+
+    const update = async (details: string | null) =>
+      (await t.http().patch(`/api/v1/stories/${id}`).set(owner.auth).send({ details }).expect(200))
+        .body.data.details
+    expect(await update(plain)).toBe(plain)
+    expect(await update(attack)).toBe(clean)
+    expect((await stories().findOneByOrFail({ id })).details).toBe(clean)
+    expect(await update(null)).toBeNull()
+  })
+
   it('matches % and _ in a search literally', async () => {
     const percent = await save({ title: 'Rates up 100% this year', status: StoryStatus.PUBLISHED })
     await save({ title: 'Rates up 1000 points', status: StoryStatus.PUBLISHED })

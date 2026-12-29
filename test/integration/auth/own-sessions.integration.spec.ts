@@ -163,6 +163,25 @@ describe('Own sessions', () => {
     await t.http().get('/api/v1/auth/sessions').set(owner.auth).expect(404)
   })
 
+  it('never returns the refresh token hash or the device fingerprint', async () => {
+    const [mine] = await sessionsOf(owner.user.id)
+    const get = async (path: string, as: Actor) =>
+      (await t.http().get(`/api/v1/sessions${path}`).set(as.auth).expect(200)).body.data
+
+    const responses = [
+      ...(await get('', owner)).sessions,
+      await get(`/${mine.id}`, owner),
+      ...(await get(`/users/${owner.user.id}`, root)).sessions
+    ]
+    expect(responses.length).toBeGreaterThan(2)
+    for (const session of responses) {
+      expect(session).toMatchObject({ userId: owner.user.id, isActive: true })
+      expect(session).not.toHaveProperty('refreshTokenHash')
+      expect(session).not.toHaveProperty('fingerprint')
+      expect(session).not.toHaveProperty('credentialsVersion')
+    }
+  })
+
   describe('one session', () => {
     it('reads its own session and refuses another user', async () => {
       const [mine] = await sessionsOf(owner.user.id)

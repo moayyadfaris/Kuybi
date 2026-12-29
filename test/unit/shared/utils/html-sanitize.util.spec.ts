@@ -2,7 +2,7 @@
  * The one rich-text HTML policy (content WYSIWYG fields): allowed tags and attributes
  * only, no event handlers in any quoting, no script, style or javascript:/data: URLs.
  */
-import { sanitizeRichText, stripHtml } from '@shared/utils/html-sanitize.util'
+import { sanitizeMarkup, sanitizeRichText, stripHtml } from '@shared/utils/html-sanitize.util'
 
 describe('sanitizeRichText', () => {
   it.each([
@@ -34,5 +34,31 @@ describe('sanitizeRichText', () => {
 describe('stripHtml', () => {
   it('removes every tag, unclosed ones included, and keeps the text', () => {
     expect(stripHtml('<p>Hello <b>you</b></p><img src=x onerror=alert(1)')).toBe('Hello you')
+  })
+})
+
+describe('sanitizeMarkup', () => {
+  it.each(['Tom & Jerry', 'a < b && c > d', 'I <3 "quotes"', 'line one\n\nline two', 'x <'])(
+    'leaves plain text as typed: %s',
+    text => {
+      expect(sanitizeMarkup(text)).toBe(text)
+    }
+  )
+
+  it.each([
+    ['Hi<script>alert(1)</script>', 'Hi'],
+    ['<img src=x onerror=alert(1)>', '<img>'],
+    ['<IMG SRC=/a.png onerror=alert(1)', ''],
+    ['<svg/onload=alert(1)>', ''],
+    ['<p onclick="x()">Hi</p>', '<p>Hi</p>'],
+    ['<!--<img src=x onerror=alert(1)>-->', ''],
+    ['<a href="javascript:alert(1)">x</a>', '<a>x</a>']
+  ])('cleans markup: %s', (html, clean) => {
+    expect(sanitizeMarkup(html)).toBe(clean)
+  })
+
+  it('gives the same result when applied again', () => {
+    const once = sanitizeMarkup('<p>Tom & Jerry</p> a < b')
+    expect(sanitizeMarkup(once)).toBe(once)
   })
 })

@@ -310,4 +310,29 @@ describe('Story versions', () => {
       })
       .expect(409)
   })
+
+  it('cleans the story text of a merge resolution', async () => {
+    await snapshot()
+    await http()
+      .post(`${base()}/branch`)
+      .set(auth())
+      .send({ branchName: 'feature', fromVersionNumber: 1 })
+      .expect(201)
+    const branch = (await versions()).find(v => v.branchName === 'feature')!
+
+    await http()
+      .post(`${base()}/merge`)
+      .set(auth())
+      .send({
+        fromBranch: 'feature',
+        fromVersionNumber: branch.versionNumber,
+        targetBranch: 'main',
+        commitMessage: 'merge feature',
+        resolveConflicts: { details: '<p>Resolved</p><script>alert(1)</script>' }
+      })
+      .expect(200)
+
+    const merged = (await versions()).find(v => v.versionType === VersionType.MERGE)!
+    expect(merged.details).toBe('<p>Resolved</p>')
+  })
 })

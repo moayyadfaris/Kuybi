@@ -111,6 +111,14 @@ describe('Public web hardening', () => {
     expect(categories.map((c: Category) => c.slug)).toEqual(['shown'])
   })
 
+  it('cleans story text stored before it was sanitized on write', async () => {
+    const story = await publish({ details: '<p>Tom & Jerry</p><script>alert(1)</script>' })
+    expect((await webStory(story.id)).details).toBe('<p>Tom &amp; Jerry</p>')
+
+    const plain = await publish({ details: 'Tom & Jerry: a < b' })
+    expect((await webStory(plain.id)).details).toBe('Tom & Jerry: a < b')
+  })
+
   it('publishes only http(s) featured image links', async () => {
     const unsafe = await publish({ metadata: { featuredImageUrl: 'javascript:alert(1)' } })
     expect((await webStory(unsafe.id)).metadata.featuredImageUrl).toBeUndefined()
