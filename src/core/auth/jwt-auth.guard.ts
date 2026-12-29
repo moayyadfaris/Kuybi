@@ -1,6 +1,7 @@
 import {
   ExecutionContext,
   ForbiddenException,
+  HttpException,
   Injectable,
   UnauthorizedException
 } from '@nestjs/common'
@@ -28,6 +29,8 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
   ): TUser {
     // The strategy's own rejections (revoked session, inactive user) carry their code
     if (err) throw err
+    // The token could not be checked at all (a service without Kuybi's keys: 503)
+    if (info instanceof HttpException) throw info
     if (!user) throw new UnauthorizedException(tokenFailure(info))
 
     const request = context.switchToHttp().getRequest<Request & { tokenScope?: string }>()

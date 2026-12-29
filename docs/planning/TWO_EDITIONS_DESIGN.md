@@ -155,7 +155,7 @@ that owns it:
 | Feature queues in `QueueName` and `queues.module.ts`                          | Base keeps email and dead-letter; modules register their own   |
 | `stories_created_total` and login counters in `MetricsService`                | Move to `stories` and `auth`                                   |
 | The S3 check in `/api/health`                                                 | Added by Kuybi, not by the base                                |
-| Account email templates                                                       | Move to `auth`; the base keeps sending and rendering           |
+| Account email templates                                                       | Move to `users`; the base keeps sending and rendering          |
 | Permission checks (`AbilityGuard`, `@CheckAbility`, actions) in `modules/acl` | Checking moves to the base; stored roles stay in `acl`         |
 | `app.setup.ts`, and startup and shutdown code in `main.ts` and `worker.ts`    | Move to the base, so both editions start and stop the same way |
 | `postgres-options.ts` imports Kuybi's entity list                             | Takes the list as an argument                                  |

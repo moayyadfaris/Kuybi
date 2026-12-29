@@ -137,9 +137,11 @@ src/
 │   ├── index.ts                   attachments, categories, tags, countries, audit, web
 │   ├── entities/index.ts          (each with a public API, see below)
 │   └── jobs/                      queue processors, loaded only by the worker
+├── config/                        Kuybi's settings and their checks
 ├── core/                          cross-cutting framework code: config, cache, events,
 │                                  auth guards, queues, health, logging, observability
 ├── infrastructure/                external services (email)
+├── service/                       Kuybi Service, a small second application (see below)
 └── shared/                        framework-free DTOs, filters, pipes, utilities
 test/
 ├── unit/                          unit tests (no database needed)
@@ -148,10 +150,16 @@ test/
 └── helpers/                       shared test infrastructure
 ```
 
+**Two editions.** This repository holds Kuybi and **Kuybi Service** (`src/service`): an API
+and a worker with the same foundations, but no users and no features of Kuybi. Use it to
+build a separate service whose users sign in to Kuybi. Run Kuybi alone and you can ignore
+it. See [its README](./src/service/README.md) and
+[ADR 0014](./docs/adr/0014-two-editions.md).
+
 **Dependency rules** (enforced in CI by `npm run lint:check` and `npm run check:module-graph`):
 
 - `shared/` depends on nothing above it; `core/` and `infrastructure/` never import
-  feature modules or `database/`.
+  feature modules, `database/` or `service/`. `service/` imports only these three.
 - A module imports another module only through its public API: `@modules/<name>`
   (`index.ts`) or `@modules/<name>/entities`. Everything else in a module is internal.
   Add a symbol to `index.ts` deliberately when another module needs it.

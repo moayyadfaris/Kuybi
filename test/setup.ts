@@ -41,7 +41,7 @@ export default async function globalSetup() {
     username: process.env.TEST_DB_USERNAME || 'postgres',
     password: process.env.TEST_DB_PASSWORD || 'postgres',
     database: process.env.TEST_DB_NAME || 'kuybi_test',
-    entities: ['src/modules/**/*.entity.ts'],
+    entities: ['src/core/**/*.entity.ts', 'src/modules/**/*.entity.ts'],
     synchronize: false,
     logging: ['error', 'warn'] // Enable error logging to see what's failing
   })
@@ -71,7 +71,7 @@ export default async function globalSetup() {
       username: process.env.TEST_DB_USERNAME || 'postgres',
       password: process.env.TEST_DB_PASSWORD || 'postgres',
       database: process.env.TEST_DB_NAME || 'kuybi_test',
-      entities: ['src/modules/**/*.entity.ts'],
+      entities: ['src/core/**/*.entity.ts', 'src/modules/**/*.entity.ts'],
       migrations: [path.resolve(__dirname, '..', 'src/database/migrations/*.ts')],
       migrationsTableName: 'migrations',
       synchronize: false,

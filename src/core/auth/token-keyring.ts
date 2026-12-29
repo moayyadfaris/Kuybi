@@ -127,7 +127,17 @@ function readKey(kid: string, { x, y, d }: JsonWebKey): TokenKey | null {
   }
 }
 
-function readHeader(token: string): { alg?: string; kid?: string } {
+/**
+ * The public key of a published JWK, for checking another issuer's tokens. Null for
+ * anything but a P-256 key: a set may hold keys for other uses.
+ */
+export function readPublicKey(jwk: JsonWebKey | null): { kid: string; key: KeyObject } | null {
+  if (typeof jwk?.kid !== 'string' || jwk.kty !== 'EC' || jwk.crv !== 'P-256') return null
+  const key = readKey(jwk.kid, { x: jwk.x, y: jwk.y })
+  return key && { kid: jwk.kid, key: key.publicKey }
+}
+
+export function readHeader(token: string): { alg?: string; kid?: string } {
   try {
     const header: unknown = JSON.parse(
       Buffer.from(token.split('.')[0] ?? '', 'base64url').toString()
@@ -140,7 +150,7 @@ function readHeader(token: string): { alg?: string; kid?: string } {
 }
 
 /** Named as the JWT library names its own, so JwtAuthGuard answers AUTH_TOKEN_INVALID */
-function tokenError(message: string): Error {
+export function tokenError(message: string): Error {
   const error = new Error(message)
   error.name = 'JsonWebTokenError'
   return error

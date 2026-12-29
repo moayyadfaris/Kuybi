@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm'
+import { Column, CreateDateColumn, Entity, Generated, Index, PrimaryGeneratedColumn } from 'typeorm'
 
 export type IdempotencyStatus = 'in_progress' | 'completed'
 
@@ -41,7 +41,8 @@ export class IdempotencyKey {
    * Fencing token of the attempt holding the key. A takeover issues a new one, so a
    * superseded attempt that finishes late cannot complete or release the key.
    */
-  @Column({ type: 'uuid', default: () => 'uuid_generate_v4()' })
+  @Column({ type: 'uuid' })
+  @Generated('uuid')
   lockId: string
 
   @Column({ type: 'timestamptz' })

@@ -18,6 +18,7 @@ const config: Config = {
   testSequencer: '<rootDir>/test/test-sequencer.js',
   moduleNameMapper: {
     '^@app/(.*)$': '<rootDir>/src/$1',
+    '^@service/(.*)$': '<rootDir>/src/service/$1',
     '^@modules/(.*)$': '<rootDir>/src/modules/$1',
     '^@core/(.*)$': '<rootDir>/src/core/$1',
     '^@shared/(.*)$': '<rootDir>/src/shared/$1',

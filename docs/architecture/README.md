@@ -1,6 +1,6 @@
 # Kuybi backend architecture
 
-Current as of October 2026. Decisions and their reasons are in the
+Current as of December 2026. Decisions and their reasons are in the
 [decision records](../adr/README.md); this page describes the system as it is and links
 to them. Documents describing earlier designs are in [docs/archive](../archive/2025/README.md).
 
@@ -15,6 +15,11 @@ from the same image.
 | API     | `src/main.ts` → `AppModule`      | HTTP (`/api/v1/*` admin and app API, `/api/web/v1/*` public web API, `/metrics`) |
 | Worker  | `src/worker.ts` → `WorkerModule` | BullMQ processors and schedulers, the outbox relay                               |
 
+The repository also holds **Kuybi Service** (`src/service`), a small second application for
+building services that accept Kuybi's sign-in. It shares the base layers below and nothing
+else ([ADR 0014](../adr/0014-two-editions.md), [how to use it](../../src/service/README.md)).
+The rest of this page is about Kuybi.
+
 ## Layers
 
 ```
@@ -22,14 +27,17 @@ src/
   shared/          framework-free utilities, DTO helpers, decorators     (depends on nothing)
   core/            cross-cutting services: cache, config, events,        (depends on shared)
                    outbox, idempotency, queues, health, logging,
-                   observability, sentry, throttling, shutdown
+                   observability, sentry, throttling, startup,
+                   permission checks, trusting Kuybi's sign-in
   infrastructure/  adapters to external systems: email, S3, SMS          (depends on shared, core)
   modules/<name>/  feature modules (below)
   database/        data source, entity list, migrations, seed scripts    (composition root)
-  app.module.ts, worker.module.ts, app.setup.ts                          (composition roots)
+  config/          Kuybi's settings and their checks                     (composition root)
+  app.module.ts, worker.module.ts                                        (composition roots)
+  service/         Kuybi Service, the second application                 (depends on the base only)
 ```
 
-Base layers never depend on feature modules
+Base layers never depend on an edition or its feature modules
 ([ADR 0002](../adr/0002-base-modules-never-depend-on-features.md)).
 
 ## Feature modules
@@ -54,6 +62,7 @@ Each module exposes `index.ts` (its public API) and `entities/index.ts`. Inside 
 
 | Rule                                                                                                                                       | Enforced by                             |
 | ------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------- |
+| Kuybi Service imports only the base, and nothing imports it                                                                                | ESLint, `npm run build:service` (CI)    |
 | Cross-module imports only through `@modules/<name>` or `@modules/<name>/entities`                                                          | ESLint `import-x/no-restricted-paths`   |
 | No service-level cycles between modules                                                                                                    | `scripts/check-module-graph.js` (CI)    |
 | A module registers only its own entities (`forFeature`)                                                                                    | `scripts/check-module-graph.js` (CI)    |
@@ -67,7 +76,7 @@ Each module exposes `index.ts` (its public API) and `entities/index.ts`. Inside 
 
 ## Request pipeline
 
-`configureApp()` (`src/app.setup.ts`) defines it once, for the API and the integration
+`configureApp()` (`src/core/app/app.setup.ts`) defines it once, for the API and the integration
 tests: trust-proxy setting, helmet, CORS, the `/api` prefix, compression, the global
 `ValidationPipe`, `HttpExceptionFilter` (the only global filter), and the interceptors
 (request id, Sentry context, logging context, `TransformInterceptor`).
@@ -101,8 +110,8 @@ tag, list tag, entity tag; invalidation after commit), see
 
 ## Configuration
 
-`ConfigModule` with `core/config/configuration.ts` and validation in
-`core/config/validation.ts`. Security defaults fail closed outside `development` and
+`ConfigModule` with `src/config/configuration.ts` and validation in
+`src/config/validation.ts`, which extend the base settings in `src/core/config`. Security defaults fail closed outside `development` and
 `test` ([ADR 0007](../adr/0007-fail-closed-configuration.md)). Deployed environments must
 set `JWT_SECRET`, `DB_PASSWORD`, `CORS_ORIGIN`, and `TRUST_PROXY` when behind a proxy.
 

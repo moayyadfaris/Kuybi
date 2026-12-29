@@ -1,0 +1,11 @@
+{
+  // Only what the service imports, so building it also shows that it needs nothing of Kuybi
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "./src",
+    "outDir": "./dist-service",
+    "noEmit": false
+  },
+  "include": ["src/service/**/*", "src/shared/types/**/*"],
+  "exclude": ["node_modules", "dist", "dist-service"]
+}

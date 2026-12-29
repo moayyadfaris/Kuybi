@@ -22,6 +22,10 @@ lives in the base, so services receive fixes to it.
 - Account emails move to `users`, not `auth`: both modules send them, and `auth` depends on
   `users`.
 - Both editions share the code that starts and stops a process, and the list of base modules.
+- What happens in the service after a sign-out is checked with real processes
+  (`npm run check:editions`): in one test process both applications would share passport's
+  strategies.
+- The test of migrations against entities now covers the base's tables too.
 - `ENV_FILE` names the settings file, so that both editions can run from one clone.
 
 ## Review focus
@@ -39,6 +43,6 @@ lives in the base, so services receive fixes to it.
 3. [x] Account emails move to `users`
 4. [x] Permission checking moves to the base
 5. [x] Startup, shutdown and the module list move to the base
-6. [ ] Checking Kuybi's tokens: `src/core/service-auth`
-7. [ ] `src/service`: notes, migration, API and worker; `start:service:dev`
-8. [ ] Lint rules, CI, tests across both editions, ADR 0014
+6. [x] Checking Kuybi's tokens: `src/core/service-auth`
+7. [x] `src/service`: notes, migration, API and worker; `start:service:dev`
+8. [x] Lint rules, CI, tests across both editions, ADR 0014

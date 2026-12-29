@@ -19,6 +19,7 @@ one rather than editing it.
 | [0011](0011-error-codes.md)                           | Every error response carries a stable error code                                   | Accepted                |
 | [0012](0012-problem-details-and-request-logs.md)      | Errors are RFC 9457 problem details; one log line per request                      | Accepted                |
 | [0013](0013-shared-sign-in.md)                        | Other services check access tokens with a published key                            | Accepted                |
+| [0014](0014-two-editions.md)                          | Two editions on one base, in one repository                                        | Accepted                |
 
 ## Writing a new record
 

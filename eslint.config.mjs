@@ -52,9 +52,33 @@ const SELF_WRAPPED_RESPONSE = {
   message: 'Return the payload only: TransformInterceptor adds { success, data } to every response.'
 }
 
-const MODULES = readdirSync(join(import.meta.dirname, 'src/modules'), { withFileTypes: true })
-  .filter(entry => entry.isDirectory())
-  .map(entry => entry.name)
+const foldersIn = path =>
+  readdirSync(join(import.meta.dirname, path), { withFileTypes: true })
+    .filter(entry => entry.isDirectory())
+    .map(entry => entry.name)
+
+const MODULES = foldersIn('src/modules')
+const SERVICE_MODULES = foldersIn('src/service/modules')
+
+/** Everything both editions are built on (docs/adr/0014) */
+const BASE = ['shared', 'core', 'infrastructure']
+/** Everything in src that is neither the base nor Kuybi Service */
+const KUYBI = readdirSync(join(import.meta.dirname, 'src'))
+  .filter(name => ![...BASE, 'service'].includes(name))
+  .map(name => `./src/${name}`)
+
+/** A feature module reaches another one only through its public entry points */
+const moduleZones = (root, names) =>
+  names.map(name => ({
+    target: `${root}/${name}`,
+    from: root,
+    except: [
+      `./${name}`,
+      ...names.flatMap(other => [`./${other}/index.ts`, `./${other}/entities/index.ts`])
+    ],
+    message:
+      'Import other modules only through their public API: <modules>/<name> or <modules>/<name>/entities.'
+  }))
 
 const BCRYPT_IMPORT = {
   name: 'bcrypt',
@@ -208,9 +232,9 @@ export default tseslint.config(
     // TypeORM. Services, jobs, guards and controllers go through the owning module's
     // repository, whose writes invalidate its caches (see BaseRepository). Transactions:
     // <repository>.transaction(work), never an injected DataSource or EntityManager.
-    files: ['src/modules/**/*.ts'],
+    files: ['src/modules/**/*.ts', 'src/service/modules/**/*.ts'],
     ignores: [
-      'src/modules/*/repositories/**',
+      'src/{modules,service/modules}/*/repositories/**',
       'src/modules/*/database/**',
       'src/modules/*/seeders/**'
     ],
@@ -221,7 +245,7 @@ export default tseslint.config(
   {
     // TransformInterceptor wraps every response in { success, data }; a handler that
     // adds its own produced { success, data: { success, data } }
-    files: ['src/modules/*/controllers/**/*.ts'],
+    files: ['src/{modules,service/modules}/*/controllers/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -234,7 +258,10 @@ export default tseslint.config(
   {
     // Repositories cache only through BaseRepository.cached()/cacheSet(), which tag
     // entries so that every write through the repository invalidates them
-    files: ['src/modules/*/repositories/**/*.ts', 'src/modules/*/database/**/*.ts'],
+    files: [
+      'src/{modules,service/modules}/*/repositories/**/*.ts',
+      'src/modules/*/database/**/*.ts'
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
@@ -257,7 +284,8 @@ export default tseslint.config(
   {
     // Architecture boundaries (application code only; tests may reach into internals).
     //   shared         -> nothing above it
-    //   core, infra    -> shared (and each other), never feature modules or src/database
+    //   core, infra    -> shared (and each other), never an edition (Kuybi, src/service)
+    //   service        -> shared, core, infra only; nothing depends on it
     //   modules/<m>    -> another module only via its public entry points:
     //                     @modules/<other> (index.ts) and @modules/<other>/entities
     // src/app.module.ts, src/worker.module.ts and src/database are the composition roots.
@@ -272,25 +300,28 @@ export default tseslint.config(
           zones: [
             {
               target: './src/shared',
-              from: ['./src/core', './src/infrastructure', './src/modules', './src/database'],
+              from: ['./src/core', './src/infrastructure', ...KUYBI],
               message: 'shared/ holds framework-free utilities and must not depend on other layers.'
             },
             {
               target: ['./src/core', './src/infrastructure'],
-              from: ['./src/modules', './src/database'],
+              from: KUYBI,
               message:
-                'core/ and infrastructure/ must not depend on feature modules; invert the dependency (e.g. a domain event).'
+                'core/ and infrastructure/ must not depend on an edition or its features; invert the dependency (e.g. a domain event).'
             },
-            ...MODULES.map(name => ({
-              target: `./src/modules/${name}`,
-              from: './src/modules',
-              except: [
-                `./${name}`,
-                ...MODULES.flatMap(other => [`./${other}/index.ts`, `./${other}/entities/index.ts`])
-              ],
+            {
+              target: './src/service',
+              from: KUYBI,
               message:
-                'Import other modules only through their public API: @modules/<name> or @modules/<name>/entities.'
-            }))
+                'Kuybi Service is built only on the base (shared, core, infrastructure): it must work without Kuybi.'
+            },
+            {
+              target: [...BASE.map(name => `./src/${name}`), ...KUYBI],
+              from: './src/service',
+              message: 'Nothing outside src/service may depend on Kuybi Service.'
+            },
+            ...moduleZones('./src/modules', MODULES),
+            ...moduleZones('./src/service/modules', SERVICE_MODULES)
           ]
         }
       ]

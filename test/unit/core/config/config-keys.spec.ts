@@ -1,9 +1,11 @@
 import configuration from '@app/config/configuration'
+import serviceConfiguration from '@service/config/configuration'
 import { readdirSync, readFileSync, statSync } from 'fs'
-import { join } from 'path'
+import { join, sep } from 'path'
 
 /**
- * Every key the code reads with configService.get('a.b') exists in configuration().
+ * Every key the code reads with configService.get('a.b') exists in the configuration() of
+ * each edition that runs that code.
  * A key that does not exist returns the call's fallback forever, and its environment
  * variable does nothing: compression and the per-user session limit went unnoticed
  * that way.
@@ -27,12 +29,20 @@ describe('configuration keys read by the code', () => {
       return path.endsWith('.ts') ? [path] : []
     })
 
-  it('defines every key', () => {
-    const config = configuration() as Record<string, unknown>
+  const SRC = join(__dirname, '../../../../src')
+  const isIn = (file: string, folder: string) => file.startsWith(join(SRC, folder) + sep)
+  const forService = (file: string) =>
+    ['shared', 'core', 'infrastructure', 'service'].some(folder => isIn(file, folder))
+  const forKuybi = (file: string) => !isIn(file, 'service') && !isIn(file, 'core/service-auth')
+
+  it.each([
+    ['Kuybi', configuration, forKuybi, 40],
+    ['Kuybi Service', serviceConfiguration, forService, 20]
+  ])('defines every key: %s', (_edition, load, runs, atLeast) => {
+    const config = load() as Record<string, unknown>
+    const files = sources(SRC).filter(runs)
     const read = new Set(
-      sources(join(__dirname, '../../../../src')).flatMap(file =>
-        [...readFileSync(file, 'utf8').matchAll(KEY)].map(match => match[1])
-      )
+      files.flatMap(file => [...readFileSync(file, 'utf8').matchAll(KEY)].map(match => match[1]))
     )
     const missing = [...read].filter(
       key =>
@@ -48,7 +58,7 @@ describe('configuration keys read by the code', () => {
           ) === undefined
     )
 
-    expect(read.size).toBeGreaterThan(40)
+    expect(read.size).toBeGreaterThan(atLeast)
     expect(missing).toEqual([])
   })
 })

@@ -45,6 +45,9 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Build Kuybi Service without Kuybi
+        run: npm run build:service
+
       - name: Committed OpenAPI document matches the code
         run: |
           npm run openapi:export
@@ -122,6 +125,13 @@ jobs:
 
       - name: Integration tests with coverage
         run: npm run test:integration:cov -- --forceExit
+
+      # Both editions as in production: built, separate processes, one sign-in
+      - name: Kuybi and Kuybi Service work together
+        run: |
+          npm run build
+          npm run build:service
+          npm run check:editions
 
       # Combined unit + integration coverage must not drop below the floor
       - name: Coverage gate
