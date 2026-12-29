@@ -1,9 +1,8 @@
 # Two editions in one repository
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-29
-- **Replaces:** the options in [SHARED_CODEBASE_STRATEGY.md](../SHARED_CODEBASE_STRATEGY.md),
-  once accepted
+- **Replaced:** the options in [SHARED_CODEBASE_STRATEGY.md](../SHARED_CODEBASE_STRATEGY.md)
 
 ## Summary
 
@@ -244,8 +243,7 @@ names become a contract: renaming one in Kuybi removes its access in the service
 
 Kuybi checks the session on every request, so there a sign-out, suspension or role change
 works at once. A service learns of it when the token expires: **up to 10 minutes later**.
-The owner accepted this on 2026-12-29. `.env.example` sets the lifetime to one hour and will
-change to 10 minutes.
+The owner accepted this on 2026-12-29.
 
 For sensitive actions, `@RequireLiveSession()` asks Kuybi whether the session is still
 valid, through a new endpoint, `GET /api/v1/auth/session/check`. If Kuybi does not answer,
