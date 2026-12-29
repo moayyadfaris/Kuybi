@@ -12,6 +12,12 @@ import { AdminUsersController } from './controllers/admin-users.controller'
 import { CurrentUserController } from './controllers/current-user.controller'
 import { UserRolesController } from './controllers/user-roles.controller'
 import { UsersController } from './controllers/users.controller'
+import { AccountEmailSender } from './emails/account-email-sender'
+import { AccountEmails } from './emails/account-emails.service'
+import {
+  AccountEmailQueueTestController,
+  AccountEmailTestController
+} from './emails/account-emails-test.controllers'
 import { EmailVerification } from './entities/email-verification.entity'
 import { User } from './entities/user.entity'
 import { EmailVerificationRepository } from './repositories/email-verification.repository'
@@ -32,8 +38,17 @@ import { UsersService } from './services/users.service'
     EmailModule,
     AttachmentsModule
   ],
-  controllers: [CurrentUserController, UsersController, UserRolesController, AdminUsersController],
+  controllers: [
+    CurrentUserController,
+    UsersController,
+    UserRolesController,
+    AdminUsersController,
+    AccountEmailTestController,
+    AccountEmailQueueTestController
+  ],
   providers: [
+    AccountEmails,
+    AccountEmailSender,
     UsersService,
     UserRolesService,
     UserAvailabilityService,
@@ -43,6 +58,12 @@ import { UsersService } from './services/users.service'
     EmailVerificationRepository,
     UsersSeeder
   ],
-  exports: [UsersService, UserAvailabilityService, UserRepository, EmailVerificationRepository]
+  exports: [
+    AccountEmails,
+    UsersService,
+    UserAvailabilityService,
+    UserRepository,
+    EmailVerificationRepository
+  ]
 })
 export class UsersModule {}

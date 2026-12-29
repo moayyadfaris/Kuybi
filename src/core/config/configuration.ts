@@ -3,24 +3,16 @@ import { parseTrustProxy } from '@shared/utils/request.util'
 
 import { DEFAULT_BCRYPT_ROUNDS } from '../security/password-hasher'
 
-const parseBoolean = (value: string | undefined, fallback: boolean): boolean => {
+export const parseBoolean = (value: string | undefined, fallback: boolean): boolean => {
   if (value === undefined) {
     return fallback
   }
   return ['true', '1', 'yes', 'on'].includes(value.toLowerCase())
 }
 
-const parseNumber = (value: string | undefined, fallback: number): number => {
+export const parseNumber = (value: string | undefined, fallback: number): number => {
   const parsed = parseInt(value ?? '', 10)
   return Number.isFinite(parsed) ? parsed : fallback
-}
-
-/** Days in a duration such as "30d", "12h" or "90m" (the JWT_REFRESH_EXPIRES_IN format) */
-const UNIT_DAYS: Record<string, number> = { d: 1, h: 1 / 24, m: 1 / 1440 }
-export const parseDurationDays = (value: string): number => {
-  const match = /^(\d+)([dhm])$/.exec(value)
-  if (!match) throw new Error(`Invalid duration "${value}" (expected e.g. 30d, 12h, 90m)`)
-  return Number(match[1]) * UNIT_DAYS[match[2]]
 }
 
 const parseList = (value: string | undefined, fallback: string[]): string[] => {
@@ -33,22 +25,41 @@ const parseList = (value: string | undefined, fallback: string[]): string[] => {
     .filter(Boolean)
 }
 
-export default () => {
-  const defaultBucket = process.env.S3_BUCKET || 'kuybi-dev-attachments'
+/** What differs between applications built on this base; the environment wins over all of it */
+export interface AppDefaults {
+  /** In logs and error reports */
+  name: string
+  /** Name on its database connections (pg_stat_activity), and default database */
+  database: string
+  port: number
+  logDir: string
+  /**
+   * Keeps the application's cache keys, queues and rate limits apart on a shared Redis.
+   * Kuybi has none, so that its key names stay as they always were.
+   */
+  namespace?: string
+}
+
+/** The settings every application has; an edition adds its own (src/config for Kuybi) */
+export function baseConfiguration(defaults: AppDefaults) {
   const env = process.env.NODE_ENV || 'development'
-  const logDir = process.env.LOG_DIR || './logs'
+  const logDir = process.env.LOG_DIR || defaults.logDir
+  const namespace = process.env.APP_NAMESPACE || defaults.namespace
 
   return {
     app: {
-      name: process.env.APP_NAME || 'kuybi-nest',
+      name: process.env.APP_NAME || defaults.name,
       env,
       // The public site emailed links point at (verify email, reset password, sign in);
       // required outside development and test
-      publicUrl: (process.env.APP_PUBLIC_URL || 'http://localhost:4040').replace(/\/+$/, '')
+      publicUrl: (process.env.APP_PUBLIC_URL || `http://localhost:${defaults.port}`).replace(
+        /\/+$/,
+        ''
+      )
     },
     http: {
       host: process.env.APP_HOST || '0.0.0.0',
-      port: parseInt(process.env.APP_PORT || '4040', 10),
+      port: parseNumber(process.env.APP_PORT, defaults.port),
       corsOrigin: process.env.CORS_ORIGIN || '*',
       // Proxies whose X-Forwarded-For may set req.ip (none by default; see parseTrustProxy)
       trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
@@ -99,7 +110,7 @@ export default () => {
       port: parseInt(process.env.DB_PORT || '5432', 10),
       username: process.env.DB_USERNAME || 'postgres',
       password: process.env.DB_PASSWORD || 'postgres',
-      name: process.env.DB_NAME || 'kuybi',
+      name: process.env.DB_NAME || defaults.database,
       logging: process.env.TYPEORM_LOGGING === 'true',
       // TLS to Postgres; a deployed environment with a remote host must set DB_SSL
       ssl: {
@@ -119,32 +130,6 @@ export default () => {
         idleTimeoutMillis: parseNumber(process.env.DB_POOL_IDLE_TIMEOUT, 30000)
       }
     },
-    attachments: {
-      // Multipart image uploads are processed in the worker unless a request says otherwise
-      asyncProcessing: parseBoolean(process.env.ATTACHMENT_ASYNC_PROCESSING, false),
-      // Bytes of multipart uploads one process holds in memory at once (UploadBudgetGuard)
-      maxInFlightUploadBytes:
-        parseNumber(process.env.ATTACHMENT_MAX_IN_FLIGHT_MB, 300) * 1024 * 1024
-    },
-    stories: {
-      // Automatic versions kept per story and branch (the daily prune deletes older ones)
-      keepAutoVersions: parseNumber(process.env.STORY_KEEP_AUTO_VERSIONS, 50)
-    },
-    auth: {
-      jwtSecret: process.env.JWT_SECRET,
-      // Shared sign-in (docs/adr/0013); no file: tokens are signed with jwtSecret
-      jwtKeysFile: process.env.JWT_KEYS_FILE || '',
-      jwtActiveKey: process.env.JWT_ACTIVE_KEY || '',
-      jwtIssuer: process.env.JWT_ISSUER || 'kuybi',
-      jwtAudience: process.env.JWT_AUDIENCE || 'kuybi',
-      jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '10m',
-      // Lifetime of a session and its refresh token (JWT_REFRESH_EXPIRES_IN, e.g. 30d)
-      sessionDays: parseDurationDays(process.env.JWT_REFRESH_EXPIRES_IN || '7d'),
-      passwordChangeCooldownHours: parseNumber(process.env.PASSWORD_CHANGE_COOLDOWN_HOURS, 1),
-      enableBreachDetection: parseBoolean(process.env.ENABLE_BREACH_DETECTION, true),
-      // Sessions one user may hold; a new sign-in ends the oldest beyond it
-      maxConcurrentSessions: parseNumber(process.env.SESSION_MAX_PER_USER, 5)
-    },
     // HTTP response compression (app.setup)
     compression: {
       enabled: parseBoolean(process.env.COMPRESSION_ENABLED, true),
@@ -152,15 +137,7 @@ export default () => {
       level: parseNumber(process.env.COMPRESSION_LEVEL, 6)
     },
     security: {
-      bcryptRounds: parseNumber(process.env.BCRYPT_ROUNDS, DEFAULT_BCRYPT_ROUNDS),
-      accountLockout: {
-        enabled: parseBoolean(process.env.ACCOUNT_LOCKOUT_ENABLED, true),
-        maxAttempts: parseNumber(process.env.ACCOUNT_LOCKOUT_MAX_ATTEMPTS, 5),
-        lockDuration: parseNumber(process.env.ACCOUNT_LOCKOUT_DURATION, 30 * 60 * 1000), // 30 minutes
-        resetAttemptsPeriod: parseNumber(process.env.ACCOUNT_LOCKOUT_RESET_PERIOD, 15 * 60 * 1000), // 15 minutes
-        notifyOnLockout: parseBoolean(process.env.ACCOUNT_LOCKOUT_NOTIFY_LOCK, true),
-        notifyOnUnlock: parseBoolean(process.env.ACCOUNT_LOCKOUT_NOTIFY_UNLOCK, true)
-      }
+      bcryptRounds: parseNumber(process.env.BCRYPT_ROUNDS, DEFAULT_BCRYPT_ROUNDS)
     },
     rateLimit: {
       ttl: parseInt(process.env.THROTTLE_TTL || '60', 10),
@@ -174,21 +151,10 @@ export default () => {
       queueDb: parseInt(process.env.REDIS_QUEUE_DB || '1', 10), // Separate DB for queues
       ttl: parseInt(process.env.REDIS_TTL || '3600', 10), // 1 hour default
       // Prefix of every cache key (entries and tag sets); the Redis server may be shared
-      cacheNamespace: process.env.CACHE_NAMESPACE || 'kuybi'
-    },
-    s3: {
-      bucket: defaultBucket,
-      region: process.env.S3_REGION || 'us-east-1',
-      baseUrl: process.env.S3_BASE_URL || `https://${defaultBucket}.s3.amazonaws.com`,
-      uploadPrefix: process.env.S3_UPLOAD_PREFIX || 'uploads',
-      accessKeyId:
-        process.env.S3_ACCESS || process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID,
-      secretAccessKey:
-        process.env.S3_SECRET ||
-        process.env.S3_SECRET_ACCESS_KEY ||
-        process.env.AWS_SECRET_ACCESS_KEY,
-      // Temporary credentials only; without static keys the AWS default chain is used
-      sessionToken: process.env.S3_SESSION_TOKEN || process.env.AWS_SESSION_TOKEN
+      cacheNamespace: process.env.CACHE_NAMESPACE || namespace || 'kuybi',
+      // Prefix of every BullMQ key ('bull' is its own default)
+      queuePrefix: namespace ? `bull-${namespace}` : 'bull',
+      rateLimitNamespace: namespace || 'kuybi'
     },
     email: {
       from: process.env.EMAIL_FROM || 'noreply@kuybi.dev',
@@ -206,19 +172,7 @@ export default () => {
         tlsRejectUnauthorized: parseBoolean(process.env.SMTP_TLS_REJECT_UNAUTHORIZED, true)
       }
     },
-    audit: {
-      enabled: parseBoolean(process.env.AUDIT_ENABLED, true),
-      // Days rows are kept (the daily purge deletes older ones); 0 keeps them forever
-      retentionDays: parseNumber(process.env.AUDIT_RETENTION_DAYS, 180),
-      // Days critical rows are kept; never less than retentionDays
-      criticalRetentionDays: parseNumber(process.env.AUDIT_CRITICAL_RETENTION_DAYS, 365)
-    },
     resilience: {
-      s3: {
-        timeoutMs: parseNumber(process.env.S3_TIMEOUT_MS, 10000),
-        failureThreshold: parseNumber(process.env.S3_CIRCUIT_BREAKER_FAILURES, 5),
-        resetTimeoutMs: parseNumber(process.env.S3_CIRCUIT_BREAKER_RESET_MS, 30000)
-      },
       smtp: {
         timeoutMs: parseNumber(process.env.SMTP_TIMEOUT_MS, 15000),
         failureThreshold: parseNumber(process.env.SMTP_CIRCUIT_BREAKER_FAILURES, 5),
@@ -234,17 +188,12 @@ export default () => {
       enabled: parseBoolean(process.env.SENTRY_ENABLED, env === 'production'),
       dsn: process.env.SENTRY_DSN || '',
       environment: process.env.SENTRY_ENVIRONMENT || env,
-      release: process.env.SENTRY_RELEASE || 'kuybi-nest@0.1.0',
+      release: process.env.SENTRY_RELEASE || `${defaults.name}@0.1.0`,
       tracesSampleRate:
         parseNumber(process.env.SENTRY_TRACES_SAMPLE_RATE, env === 'production' ? 10 : 0) / 100,
       profilesSampleRate:
         parseNumber(process.env.SENTRY_PROFILES_SAMPLE_RATE, env === 'production' ? 10 : 0) / 100,
       debug: parseBoolean(process.env.SENTRY_DEBUG, false)
-    },
-    bullBoard: {
-      username: process.env.BULL_BOARD_USERNAME || 'admin',
-      password: process.env.BULL_BOARD_PASSWORD,
-      port: parseInt(process.env.BULL_BOARD_PORT || '4050', 10)
     },
     observability: {
       tracing: {

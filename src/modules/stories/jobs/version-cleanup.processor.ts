@@ -2,10 +2,12 @@ import { InjectQueue, Processor } from '@nestjs/bullmq'
 import { Job, Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { QueueName, VersionCleanupJobType } from '@core/queues/jobs/types'
+import { QueueName } from '@core/queues/jobs/types'
 import { BaseProcessor } from '@core/queues/processors/base.processor'
 
 import { StoryVersionRepository } from '../repositories/story-version.repository'
+
+import { StoryQueueName, VersionCleanupJobType } from './stories-queues'
 
 interface PruneAutoJobData {
   keepAutoVersions: number
@@ -19,7 +21,7 @@ const PRUNE_BATCH = 1000
  * automatic versions per story and branch and every version something depends on
  * (StoryVersionRepository.pruneAutoVersions).
  */
-@Processor(QueueName.VERSION_CLEANUP)
+@Processor(StoryQueueName.VERSION_CLEANUP)
 export class VersionCleanupProcessor extends BaseProcessor {
   constructor(
     private readonly versionRepository: StoryVersionRepository,

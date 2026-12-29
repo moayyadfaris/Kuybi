@@ -4,6 +4,7 @@ import { QueuesModule } from '@core/queues/queues.module'
 
 import { AuditModule } from '../audit.module'
 
+import { AuditQueues } from './audit-queues'
 import { AuditRetentionProcessor } from './audit-retention.processor'
 import { AuditRetentionScheduler } from './audit-retention.scheduler'
 
@@ -12,7 +13,7 @@ import { AuditRetentionScheduler } from './audit-retention.scheduler'
  * processors start consuming as soon as they are instantiated.
  */
 @Module({
-  imports: [QueuesModule, AuditModule],
+  imports: [QueuesModule, AuditQueues, AuditModule],
   providers: [AuditRetentionProcessor, AuditRetentionScheduler]
 })
 export class AuditJobsModule {}

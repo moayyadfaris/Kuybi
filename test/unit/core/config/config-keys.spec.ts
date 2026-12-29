@@ -1,7 +1,6 @@
+import configuration from '@app/config/configuration'
 import { readdirSync, readFileSync, statSync } from 'fs'
 import { join } from 'path'
-
-import configuration from '@core/config/configuration'
 
 /**
  * Every key the code reads with configService.get('a.b') exists in configuration().

@@ -1,4 +1,3 @@
-import { BullModule } from '@nestjs/bullmq'
 import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 
@@ -6,10 +5,10 @@ import { AclModule } from '@modules/acl'
 
 import { IdempotencyModule } from '@core/idempotency'
 import { OutboxModule } from '@core/outbox'
-import { QueueName } from '@core/queues/jobs/types'
 
 import { AttachmentsController } from './controllers/attachments.controller'
 import { Attachment } from './entities/attachment.entity'
+import { AttachmentQueues } from './jobs/attachments-queues'
 import { AttachmentRepository } from './repositories/attachment.repository'
 import { AttachmentService } from './services/attachment.service'
 import { AttachmentAccessPolicy } from './services/attachment-access.policy'
@@ -29,9 +28,7 @@ import { S3Service } from './services/s3.service'
     TypeOrmModule.forFeature([Attachment]),
     AclModule,
     OutboxModule,
-    BullModule.registerQueue({
-      name: QueueName.ATTACHMENT_PROCESSING
-    })
+    AttachmentQueues
   ],
   controllers: [AttachmentsController],
   providers: [

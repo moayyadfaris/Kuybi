@@ -2,10 +2,12 @@ import { InjectQueue, Processor } from '@nestjs/bullmq'
 import { Job, Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { AuditRetentionJobType, QueueName } from '@core/queues/jobs/types'
+import { QueueName } from '@core/queues/jobs/types'
 import { BaseProcessor } from '@core/queues/processors/base.processor'
 
 import { AuditLogRepository } from '../database/audit-log.repository'
+
+import { AuditQueueName, AuditRetentionJobType } from './audit-queues'
 
 export interface PurgeExpiredJobData {
   /** Days rows are kept; 0 keeps them forever */
@@ -19,7 +21,7 @@ const PURGE_BATCH = 5000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Audit retention, scheduled daily by AuditRetentionScheduler */
-@Processor(QueueName.AUDIT_RETENTION)
+@Processor(AuditQueueName.AUDIT_RETENTION)
 export class AuditRetentionProcessor extends BaseProcessor {
   constructor(
     private readonly auditLogRepository: AuditLogRepository,

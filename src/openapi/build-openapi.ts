@@ -1,7 +1,7 @@
 import { INestApplication } from '@nestjs/common'
-import { DocumentBuilder, OpenAPIObject, SwaggerModule } from '@nestjs/swagger'
+import type { OpenAPIObject } from '@nestjs/swagger'
 
-import { addProblemResponses } from '@core/http/openapi-problems'
+import { createOpenApiDocument } from '@core/http/openapi-document'
 
 /** Endpoints that exist for development or for Prometheus, not for API clients */
 const NON_PUBLIC_PATHS = [
@@ -11,19 +11,12 @@ const NON_PUBLIC_PATHS = [
   '/api/sentry-test'
 ]
 
-/** The OpenAPI document of the running code; every operation documents its errors */
-export function buildOpenApiDocument(app: INestApplication, serverUrl: string): OpenAPIObject {
-  const config = new DocumentBuilder()
-    .setTitle('Kuybi API')
-    .setDescription('Kuybi admin and public web API')
-    .setVersion('1.0.0')
-    .addServer(serverUrl)
-    .addBearerAuth()
-    .build()
-
-  // Every operation documents its errors as RFC 9457 problems
-  return addProblemResponses(SwaggerModule.createDocument(app, config))
-}
+/** The OpenAPI document of the running code */
+export const buildOpenApiDocument = (app: INestApplication, serverUrl: string): OpenAPIObject =>
+  createOpenApiDocument(app, serverUrl, {
+    title: 'Kuybi API',
+    description: 'Kuybi admin and public web API'
+  })
 
 /** A copy for publication, without the endpoints API clients cannot or should not call */
 export function toPublicDocument(document: OpenAPIObject): OpenAPIObject {

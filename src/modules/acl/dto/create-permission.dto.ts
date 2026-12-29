@@ -10,7 +10,8 @@ import {
   IsString
 } from 'class-validator'
 
-import { Action } from '../types/actions.enum'
+import { Action } from '@core/authorization'
+
 import { Subject } from '../types/subjects.enum'
 
 export class CreatePermissionDto {

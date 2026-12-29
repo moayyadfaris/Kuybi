@@ -1,5 +1,4 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
-import { EmailQueueService } from '@infrastructure/email'
 import { randomInt } from 'crypto'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
@@ -14,6 +13,7 @@ import {
   AdminResetPasswordDto,
   AdminSetPasswordDto
 } from '../dto/admin-password-management.dto'
+import { AccountEmails } from '../emails/account-emails.service'
 import { User } from '../entities/user.entity'
 import { UserCredentialsResetEvent } from '../events/user-credentials-reset.event'
 import { UserRepository } from '../repositories/user.repository'
@@ -52,7 +52,7 @@ export class AdminPasswordManagementService {
     private readonly passwordHasher: PasswordHasher,
     private readonly userRepository: UserRepository,
     private readonly eventBus: EventBus,
-    private readonly emailQueueService: EmailQueueService,
+    private readonly accountEmails: AccountEmails,
     private readonly auditService: AuditService,
     @InjectPinoLogger(AdminPasswordManagementService.name)
     private readonly logger: PinoLogger
@@ -99,7 +99,7 @@ export class AdminPasswordManagementService {
     })
 
     if (sendNotification) {
-      await this.emailQueueService.sendPasswordChangedEmail({
+      await this.accountEmails.sendPasswordChangedEmail({
         to: user.email,
         firstName: user.name.split(' ')[0] || 'User',
         resetTime: new Date().toISOString(),

@@ -7,7 +7,6 @@ import { INestApplication } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { Test, TestingModule } from '@nestjs/testing'
 import { TypeOrmModule } from '@nestjs/typeorm'
-import { configureApp } from '@app/app.setup'
 import { ENTITIES } from '@app/database/entities'
 import { LoggerModule } from 'nestjs-pino'
 import request from 'supertest'
@@ -15,6 +14,7 @@ import { DataSource } from 'typeorm'
 
 import { UserRepository } from '@modules/users/repositories/user.repository'
 
+import { configureApp } from '@core/app/app.setup'
 import { EventsModule } from '@core/events'
 import { SentryModule } from '@core/sentry'
 

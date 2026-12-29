@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 
+import { Action } from '@core/authorization'
 import { EventBus } from '@core/events'
 
 import { CreatePermissionDto } from '../dto/create-permission.dto'
@@ -9,7 +10,6 @@ import { AclChangedEvent } from '../events/acl-changed.event'
 import { PermissionRepository } from '../repositories/permission.repository'
 import { RoleRepository } from '../repositories/role.repository'
 import { AclPrincipal } from '../types/acl-principal'
-import { Action } from '../types/actions.enum'
 import { Subject } from '../types/subjects.enum'
 
 /**

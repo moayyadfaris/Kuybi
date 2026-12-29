@@ -1,4 +1,4 @@
-import { assertProductionSecrets, validate } from '@core/config/validation'
+import { assertProductionSecrets, validate } from '@app/config/validation'
 
 import 'reflect-metadata'
 
@@ -153,14 +153,6 @@ describe('assertProductionSecrets', () => {
         DB_PASSWORD: 'a-real-database-password'
       })
     ).toThrow(/at least 32 characters/)
-  })
-
-  it('checks only the keys it is asked to check', () => {
-    expect(() =>
-      assertProductionSecrets({ NODE_ENV: 'production', BULL_BOARD_PASSWORD: 'admin123' }, [
-        'BULL_BOARD_PASSWORD'
-      ])
-    ).toThrow(/BULL_BOARD_PASSWORD uses a placeholder value/)
   })
 })
 

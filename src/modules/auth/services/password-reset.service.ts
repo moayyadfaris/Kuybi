@@ -1,11 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { EmailQueueService } from '@infrastructure/email'
 import { randomUUID } from 'crypto'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 import { EntityManager, MoreThan } from 'typeorm'
 
-import { UserRepository } from '@modules/users'
+import { AccountEmails, UserRepository } from '@modules/users'
 import { User } from '@modules/users/entities'
 
 import { hashTokenSecret, PasswordHasher } from '@core/security'
@@ -36,7 +35,7 @@ export class PasswordResetService {
     private readonly passwordHasher: PasswordHasher,
     private readonly userRepository: UserRepository,
     private readonly passwordResetRepository: PasswordResetRepository,
-    private readonly emailQueueService: EmailQueueService,
+    private readonly accountEmails: AccountEmails,
     private readonly sessionsService: SessionsService,
     private readonly passwordPolicy: PasswordPolicyService,
     private readonly configService: ConfigService,
@@ -97,7 +96,7 @@ export class PasswordResetService {
           userAgent
         })
       )
-      await this.emailQueueService.sendPasswordResetEmail(
+      await this.accountEmails.sendPasswordResetEmail(
         {
           to: user.email,
           firstName: user.name.split(' ')[0] || 'User',
@@ -211,7 +210,7 @@ export class PasswordResetService {
         credentialsVersion: () => '"credentialsVersion" + 1'
       })
 
-      await this.emailQueueService.sendPasswordChangedEmail(
+      await this.accountEmails.sendPasswordChangedEmail(
         {
           to: user.email,
           firstName: user.name.split(' ')[0] || 'User',

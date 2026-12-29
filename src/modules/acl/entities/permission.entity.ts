@@ -7,7 +7,8 @@ import {
   UpdateDateColumn
 } from 'typeorm'
 
-import { Action } from '../types/actions.enum'
+import { Action } from '@core/authorization'
+
 import { Subject } from '../types/subjects.enum'
 
 import { RolePermission } from './role-permission.entity'

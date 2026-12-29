@@ -1,7 +1,5 @@
-import { Action } from '../types/actions.enum'
-import { Subject } from '../types/subjects.enum'
-
-import { AppAbility } from './ability.factory'
+import { Ability } from './ability'
+import { Action } from './action'
 
 export type ScopeValue = string | number | boolean | null
 
@@ -24,16 +22,16 @@ const isScopeValue = (value: unknown): value is ScopeValue =>
  * and a `cannot` rule ends the scan (the rules below it rank lower, so it could
  * restrict any of them).
  */
-export function recordScope(
-  ability: AppAbility,
+export function recordScope<S extends string>(
+  ability: Ability<S>,
   action: Action,
-  subject: Subject,
+  subject: S,
   columns: readonly string[]
 ): RecordScope {
   const anyOf: Array<Record<string, ScopeValue>> = []
 
   // Highest priority first, as CASL evaluates them
-  for (const rule of ability.rulesFor(action, subject)) {
+  for (const rule of (ability as unknown as Ability).rulesFor(action, subject as string)) {
     if (rule.inverted) break
     if (!rule.conditions) return { all: true }
 

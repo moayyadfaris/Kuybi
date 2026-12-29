@@ -3,8 +3,11 @@ import { ConfigService } from '@nestjs/config'
 import { HealthIndicatorResult, HealthIndicatorService } from '@nestjs/terminus'
 import { GetBucketLocationCommand, S3Client } from '@aws-sdk/client-s3'
 
+import { DependencyCheck } from '@core/health/dependency-check'
+
 @Injectable()
-export class S3HealthIndicator {
+export class S3HealthIndicator extends DependencyCheck {
+  readonly key = 's3'
   private readonly s3Client: S3Client
   private readonly bucketName: string
 
@@ -12,6 +15,7 @@ export class S3HealthIndicator {
     private readonly configService: ConfigService,
     private readonly healthIndicatorService: HealthIndicatorService
   ) {
+    super()
     this.bucketName = this.configService.get<string>('s3.bucket')!
 
     // The credentials the app uses for S3 (S3Service), not whatever the SDK finds
@@ -27,6 +31,11 @@ export class S3HealthIndicator {
   }
 
   private readonly logger = new Logger(S3HealthIndicator.name)
+
+  /** Credentials may come from the AWS chain (IAM role): check whenever a bucket is set */
+  enabled(): boolean {
+    return !!this.bucketName
+  }
 
   async isHealthy(key: string): Promise<HealthIndicatorResult> {
     const indicator = this.healthIndicatorService.check(key)

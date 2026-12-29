@@ -146,6 +146,7 @@ export default tseslint.config(
       'test/**/*.ts',
       'src/dashboard.ts',
       'src/database/scripts/**/*.ts',
+      'src/core/database/run-migrations.ts',
       'src/modules/*/seeders/seed-*.ts'
     ],
     rules: {

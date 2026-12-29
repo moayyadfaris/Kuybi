@@ -12,7 +12,6 @@ import { Action } from '@modules/acl'
 import { User } from '@modules/users/entities'
 
 import { OutboxService } from '@core/outbox'
-import { AttachmentJobType, QueueName } from '@core/queues/jobs/types'
 
 import {
   AttachmentQueryDto,
@@ -24,6 +23,7 @@ import {
   UploadAttachmentDto
 } from '../dto'
 import { Attachment } from '../entities/attachment.entity'
+import { AttachmentJobType, AttachmentQueueName } from '../jobs/attachments-queues'
 import { AttachmentRepository } from '../repositories/attachment.repository'
 import {
   AttachmentMetadata,
@@ -205,7 +205,7 @@ export class AttachmentService {
       if (isImage) {
         await this.outbox.enqueue(
           {
-            queue: QueueName.ATTACHMENT_PROCESSING,
+            queue: AttachmentQueueName.ATTACHMENT_PROCESSING,
             name: AttachmentJobType.PROCESS_IMAGE,
             data: {
               attachmentId: attachment.id,

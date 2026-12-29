@@ -7,7 +7,6 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 import { UsersService } from '@modules/users'
 import { User } from '@modules/users/entities'
 
-import { MetricsService } from '@core/observability/metrics.service'
 import { PasswordHasher, verifyTokenSecret } from '@core/security'
 import { SentryService } from '@core/sentry'
 
@@ -16,6 +15,7 @@ import type { SessionContext } from '../types/session-context'
 
 import { AccessTokenService } from './access-token.service'
 import { AccountLockoutService } from './account-lockout.service'
+import { AuthMetrics } from './auth-metrics.service'
 import { SessionsService } from './sessions.service'
 import { TokenBlacklistService } from './token-blacklist.service'
 
@@ -53,7 +53,7 @@ export class AuthService {
     private readonly accountLockoutService: AccountLockoutService,
     private readonly accessTokenService: AccessTokenService,
     private readonly sentryService: SentryService,
-    private readonly metricsService: MetricsService,
+    private readonly metrics: AuthMetrics,
     private readonly passwordHasher: PasswordHasher
   ) {}
 
@@ -175,7 +175,7 @@ export class AuthService {
     onFailure?: (failure: LoginFailure) => Promise<unknown>
   ): Promise<void> {
     const { reason } = failure
-    this.metricsService.incrementFailedLogin(reason)
+    this.metrics.incrementFailedLogin(reason)
     this.logger.warn(
       { action: 'login_failed', reason, ipAddress: context?.ipAddress, ...details },
       'Login failed'
@@ -225,7 +225,7 @@ export class AuthService {
     })
 
     const accessToken = await this.accessTokenService.issueForSession(user, session.id)
-    this.metricsService.incrementUserLogin(user.getPrimaryRoleName())
+    this.metrics.incrementUserLogin(user.getPrimaryRoleName())
 
     return {
       accessToken,

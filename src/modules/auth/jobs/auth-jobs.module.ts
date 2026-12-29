@@ -6,6 +6,7 @@ import { AuthModule } from '../auth.module'
 
 import { AccountSecurityProcessor } from './account-security.processor'
 import { AuthJobsScheduler } from './auth-jobs.scheduler'
+import { AuthQueues } from './auth-queues'
 import { SessionCleanupProcessor } from './session-cleanup.processor'
 
 /**
@@ -13,7 +14,7 @@ import { SessionCleanupProcessor } from './session-cleanup.processor'
  * processors start consuming as soon as they are instantiated.
  */
 @Module({
-  imports: [QueuesModule, AuthModule],
+  imports: [QueuesModule, AuthQueues, AuthModule],
   providers: [SessionCleanupProcessor, AuthJobsScheduler, AccountSecurityProcessor]
 })
 export class AuthJobsModule {}

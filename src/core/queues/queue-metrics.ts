@@ -1,10 +1,7 @@
-import { getQueueToken } from '@nestjs/bullmq'
 import { Injectable, OnModuleInit } from '@nestjs/common'
-import { ModuleRef } from '@nestjs/core'
+import { DiscoveryService } from '@nestjs/core'
 import { Gauge, register } from '@prometheus-io/client'
 import { Queue } from 'bullmq'
-
-import { QueueName } from './jobs/types'
 
 const QUEUE_JOBS = 'queue_jobs'
 const STATES = ['waiting', 'active', 'delayed', 'failed', 'completed'] as const
@@ -14,7 +11,7 @@ let tracked: Queue[] = []
 
 /**
  * Queue depths on /metrics, read from Redis at scrape time:
- * queue_jobs{queue, state} for every queue and waiting / active / delayed / failed /
+ * queue_jobs{queue, state} for every queue registered in this process and waiting / active / delayed / failed /
  * completed. Dead letters (queue="dead-letter-queue") are jobs that failed every attempt
  * and stay until someone handles them; a growing waiting count elsewhere means the
  * worker is down or behind.
@@ -23,12 +20,15 @@ let tracked: Queue[] = []
  */
 @Injectable()
 export class QueueMetrics implements OnModuleInit {
-  constructor(private readonly moduleRef: ModuleRef) {}
+  constructor(private readonly discovery: DiscoveryService) {}
 
   onModuleInit(): void {
-    tracked = Object.values(QueueName)
-      .map(name => this.moduleRef.get<Queue>(getQueueToken(name), { strict: false }))
-      .filter((queue): queue is Queue => Boolean(queue))
+    // A queue registered by several modules has several instances: read it once
+    const queues = this.discovery
+      .getProviders()
+      .map(provider => provider.instance as unknown)
+      .filter((instance): instance is Queue => instance instanceof Queue)
+    tracked = [...new Map(queues.map(queue => [queue.name, queue])).values()]
 
     if (register.getSingleMetric(QUEUE_JOBS)) return
     new Gauge({

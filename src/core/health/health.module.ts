@@ -1,16 +1,34 @@
-import { Module } from '@nestjs/common'
-import { ConfigModule } from '@nestjs/config'
+import { DynamicModule, Module, Type } from '@nestjs/common'
 import { TerminusModule } from '@nestjs/terminus'
 
 import { QueuesModule } from '../queues/queues.module'
 
-import { S3HealthIndicator } from './indicators/s3.health'
+import { DEPENDENCY_CHECKS, DependencyCheck } from './dependency-check'
 import { HealthController } from './health.controller'
 
 /** /health, /health/ready and /health/live (CacheService comes from the global cache module) */
 @Module({
-  imports: [TerminusModule, ConfigModule, QueuesModule],
+  imports: [TerminusModule, QueuesModule],
   controllers: [HealthController],
-  providers: [S3HealthIndicator]
+  providers: [{ provide: DEPENDENCY_CHECKS, useValue: [] }]
 })
-export class HealthModule {}
+export class HealthModule {
+  /** Adds checks; `imports` provide what they inject */
+  static with(
+    checks: Type<DependencyCheck>[],
+    imports: DynamicModule['imports'] = []
+  ): DynamicModule {
+    return {
+      module: HealthModule,
+      imports,
+      providers: [
+        ...checks,
+        {
+          provide: DEPENDENCY_CHECKS,
+          inject: checks,
+          useFactory: (...instances: DependencyCheck[]) => instances
+        }
+      ]
+    }
+  }
+}

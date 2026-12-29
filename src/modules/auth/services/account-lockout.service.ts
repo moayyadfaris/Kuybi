@@ -1,19 +1,18 @@
 import { InjectQueue } from '@nestjs/bullmq'
 import { Injectable, NotFoundException } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { EmailQueueService } from '@infrastructure/email'
 import { errorMessage } from '@shared/utils/error.util'
 import { Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { UserRepository } from '@modules/users'
+import { AccountEmails, UserRepository } from '@modules/users'
 
 import {
   AccountSecurityJobType,
-  QueueName,
+  AuthQueueName,
   ResetFailedAttemptsJobData,
   UnlockAccountJobData
-} from '@core/queues/jobs/types'
+} from '../jobs/auth-queues'
 
 export interface AccountLockoutConfig {
   enabled: boolean
@@ -56,10 +55,10 @@ export class AccountLockoutService {
 
   constructor(
     private readonly userRepository: UserRepository,
-    @InjectQueue(QueueName.ACCOUNT_SECURITY)
+    @InjectQueue(AuthQueueName.ACCOUNT_SECURITY)
     private readonly accountSecurityQueue: Queue,
     private readonly configService: ConfigService,
-    private readonly emailQueueService: EmailQueueService,
+    private readonly accountEmails: AccountEmails,
     @InjectPinoLogger(AccountLockoutService.name)
     private readonly logger: PinoLogger
   ) {
@@ -133,7 +132,7 @@ export class AccountLockoutService {
       if (!user) return
       try {
         // Queued, not sent inline: this runs inside the login request
-        await this.emailQueueService.queueAccountLockedEmail({
+        await this.accountEmails.queueAccountLockedEmail({
           to: user.email,
           userName: user.name,
           lockedAt,
@@ -234,7 +233,7 @@ export class AccountLockoutService {
 
     if (this.config.notifyOnUnlock) {
       try {
-        await this.emailQueueService.queueAccountUnlockedEmail({
+        await this.accountEmails.queueAccountUnlockedEmail({
           to: user.email,
           userName: user.name,
           unlockedAt: new Date(),

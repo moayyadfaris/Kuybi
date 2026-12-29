@@ -1,13 +1,3 @@
-export enum EmailTemplate {
-  WELCOME = 'welcome',
-  EMAIL_VERIFICATION = 'verification',
-  EMAIL_VERIFIED_SUCCESS = 'verified-success',
-  PASSWORD_RESET = 'password-reset',
-  PASSWORD_CHANGED = 'password-changed',
-  ACCOUNT_LOCKED = 'account-locked',
-  ACCOUNT_UNLOCKED = 'account-unlocked'
-}
-
 export interface EmailTemplateContext {
   // Common fields
   appName?: string
@@ -36,7 +26,8 @@ export interface EmailTemplateContext {
 export interface EmailOptions {
   to: string
   subject: string
-  template: EmailTemplate
+  /** A name given to EmailTemplateService.addTemplates */
+  template: string
   context: EmailTemplateContext
   from?: string
 }

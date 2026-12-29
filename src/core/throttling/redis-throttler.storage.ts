@@ -23,8 +23,6 @@ return { hits, hitsTtl, 0, 0 }
 
 type ThrottlerStorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>
 
-const KEY_PREFIX = 'kuybi:throttle:'
-
 /**
  * Rate-limit counters in Redis, shared by every API instance. The default in-memory
  * storage counts per process, so N instances allowed N times the configured limit.
@@ -38,7 +36,9 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
 
   constructor(
     options: RedisOptions,
-    private readonly onError: (error: unknown) => void = () => undefined
+    private readonly onError: (error: unknown) => void = () => undefined,
+    /** Applications sharing a Redis must not share counters */
+    private readonly namespace = 'kuybi'
   ) {
     this.redis = new Redis({ ...options, lazyConnect: true, maxRetriesPerRequest: 1 })
     this.redis.on('error', error => this.onError(error))
@@ -51,7 +51,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage {
     blockDuration: number,
     throttlerName: string
   ): Promise<ThrottlerStorageRecord> {
-    const hitsKey = `${KEY_PREFIX}${throttlerName}:${key}`
+    const hitsKey = `${this.namespace}:throttle:${throttlerName}:${key}`
     try {
       const [hits, hitsTtl, blocked, blockTtl] = (await this.redis.eval(
         INCREMENT_SCRIPT,

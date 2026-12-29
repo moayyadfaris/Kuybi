@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq'
 import { Injectable, OnModuleInit } from '@nestjs/common'
 import { Queue } from 'bullmq'
 
-import { AccountSecurityJobType, QueueName, SessionCleanupJobType } from '@core/queues/jobs/types'
+import { AccountSecurityJobType, AuthQueueName, SessionCleanupJobType } from './auth-queues'
 
 /**
  * Registers the auth module's recurring jobs (worker process only). BullMQ job schedulers
@@ -12,9 +12,9 @@ import { AccountSecurityJobType, QueueName, SessionCleanupJobType } from '@core/
 @Injectable()
 export class AuthJobsScheduler implements OnModuleInit {
   constructor(
-    @InjectQueue(QueueName.SESSION_CLEANUP)
+    @InjectQueue(AuthQueueName.SESSION_CLEANUP)
     private readonly sessionQueue: Queue,
-    @InjectQueue(QueueName.ACCOUNT_SECURITY)
+    @InjectQueue(AuthQueueName.ACCOUNT_SECURITY)
     private readonly accountSecurityQueue: Queue
   ) {}
 

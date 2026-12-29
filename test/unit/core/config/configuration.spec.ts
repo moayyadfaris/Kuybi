@@ -1,4 +1,4 @@
-import configuration from '@core/config/configuration'
+import configuration from '@app/config/configuration'
 
 describe('configuration: app.publicUrl', () => {
   const saved = process.env.APP_PUBLIC_URL

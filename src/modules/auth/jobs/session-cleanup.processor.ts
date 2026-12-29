@@ -2,11 +2,13 @@ import { InjectQueue, Processor } from '@nestjs/bullmq'
 import { Job, Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { QueueName, SessionCleanupJobType } from '@core/queues/jobs/types'
+import { QueueName } from '@core/queues/jobs/types'
 import { BaseProcessor } from '@core/queues/processors/base.processor'
 
 import { PasswordResetService } from '../services/password-reset.service'
 import { SessionsService } from '../services/sessions.service'
+
+import { AuthQueueName, SessionCleanupJobType } from './auth-queues'
 
 /** Expired reset tokens are kept this long (for support questions), then deleted */
 const RESET_TOKEN_RETENTION_DAYS = 1
@@ -15,7 +17,7 @@ interface CleanupJobData {
   olderThanDays?: number
 }
 
-@Processor(QueueName.SESSION_CLEANUP)
+@Processor(AuthQueueName.SESSION_CLEANUP)
 export class SessionCleanupProcessor extends BaseProcessor {
   constructor(
     private readonly sessionsService: SessionsService,

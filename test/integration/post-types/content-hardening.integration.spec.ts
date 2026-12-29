@@ -16,11 +16,10 @@ import { PostType } from '@modules/post-types/entities/post-type.entity'
 import { ContentStatus } from '@modules/post-types/enums/content-status.enum'
 import { FieldType } from '@modules/post-types/enums/field-type.enum'
 import { ContentPublishingProcessor } from '@modules/post-types/jobs/content-publishing.processor'
+import { ContentJobType } from '@modules/post-types/jobs/post-types-queues'
 import { PostTypesModule } from '@modules/post-types/post-types.module'
 import { ContentService } from '@modules/post-types/services/content.service'
 import { UserRepository } from '@modules/users/repositories/user.repository'
-
-import { ContentJobType } from '@core/queues/jobs/types'
 
 import { Actor, createHttpTestApp, HttpTestApp } from '../../helpers/http-test-app'
 import { resetDatabase } from '../../helpers/reset-database'

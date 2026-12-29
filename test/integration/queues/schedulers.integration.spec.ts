@@ -2,16 +2,13 @@ import { ConfigService } from '@nestjs/config'
 import { Queue } from 'bullmq'
 
 import { AttachmentsJobsScheduler } from '@modules/attachments/jobs/attachments-jobs.scheduler'
+import { AttachmentJobType } from '@modules/attachments/jobs/attachments-queues'
+import { AuditRetentionJobType } from '@modules/audit/jobs/audit-queues'
 import { AuditRetentionScheduler } from '@modules/audit/jobs/audit-retention.scheduler'
 import { AuthJobsScheduler } from '@modules/auth/jobs/auth-jobs.scheduler'
+import { SessionCleanupJobType } from '@modules/auth/jobs/auth-queues'
+import { VersionCleanupJobType } from '@modules/stories/jobs/stories-queues'
 import { VersionCleanupScheduler } from '@modules/stories/jobs/version-cleanup.scheduler'
-
-import {
-  AttachmentJobType,
-  AuditRetentionJobType,
-  SessionCleanupJobType,
-  VersionCleanupJobType
-} from '@core/queues/jobs/types'
 
 import { testConfig } from '../../test.config'
 

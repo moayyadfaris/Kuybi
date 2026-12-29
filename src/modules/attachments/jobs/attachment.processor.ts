@@ -4,7 +4,7 @@ import { withTimeout } from '@shared/utils/resilience'
 import { Job, Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { AttachmentJobType, QueueName } from '@core/queues/jobs/types'
+import { QueueName } from '@core/queues/jobs/types'
 import { BaseProcessor } from '@core/queues/processors/base.processor'
 
 import { Attachment } from '../entities/attachment.entity'
@@ -14,6 +14,8 @@ import { DirectUploadService } from '../services/direct-upload.service'
 import { ImagePipelineService } from '../services/image-pipeline.service'
 import { S3Service } from '../services/s3.service'
 import { AttachmentMetadata } from '../utils/attachment-image.util'
+
+import { AttachmentJobType, AttachmentQueueName } from './attachments-queues'
 
 export interface ProcessImageJobData {
   attachmentId: string
@@ -33,7 +35,7 @@ export interface ProcessImageJobData {
  * private, or delete it, while the job runs: the worker never writes the visibility, and
  * removes what it stored when the row is gone.
  */
-@Processor(QueueName.ATTACHMENT_PROCESSING, {
+@Processor(AttachmentQueueName.ATTACHMENT_PROCESSING, {
   concurrency: 5,
   // At most 120 images a minute per worker: decoding is CPU- and memory-heavy, and a
   // burst of uploads must not starve the worker's other queues

@@ -6,14 +6,21 @@ import { IsIn, IsInt, IsOptional, IsString, Matches, Max, Min, validateSync } fr
 import 'reflect-metadata'
 
 /** A switch as configuration.ts parses it (parseBoolean): anything else would read as false */
-const IsBooleanText = () =>
+export const IsBooleanText = () =>
   Matches(/^(true|false|1|0|yes|no|on|off)$/i, { message: '$property must be true or false' })
 
-class EnvironmentVariables {
+/** The variables every application reads; an edition extends it with its own */
+export class BaseEnvironment {
   // A typo such as "prod" must not boot with the development defaults
   @IsIn(ENVIRONMENTS)
   @IsOptional()
   NODE_ENV?: string
+
+  // Keeps cache keys, queues and rate limits apart from other applications on the same
+  // Redis. Changing it leaves already queued jobs behind.
+  @Matches(/^[A-Za-z0-9._-]+$/)
+  @IsOptional()
+  APP_NAMESPACE?: string
 
   @IsString()
   @IsOptional()
@@ -60,39 +67,6 @@ class EnvironmentVariables {
   @IsOptional()
   DB_NAME?: string
 
-  @IsString()
-  @IsOptional()
-  JWT_SECRET?: string
-
-  @IsString()
-  @IsOptional()
-  JWT_ACCESS_EXPIRES_IN?: string
-
-  // Shared sign-in: TokenKeyring checks the file and the key when the app starts
-  @IsString()
-  @IsOptional()
-  JWT_KEYS_FILE?: string
-
-  @IsString()
-  @IsOptional()
-  JWT_ACTIVE_KEY?: string
-
-  @IsString()
-  @IsOptional()
-  JWT_ISSUER?: string
-
-  @IsString()
-  @IsOptional()
-  JWT_AUDIENCE?: string
-
-  // Sessions one user may hold at once
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @Max(100)
-  @IsOptional()
-  SESSION_MAX_PER_USER?: number
-
   @IsIn(['true', 'false'])
   @IsOptional()
   COMPRESSION_ENABLED?: string
@@ -116,11 +90,6 @@ class EnvironmentVariables {
   @IsOptional()
   EMAIL_SECURITY?: string
 
-  // Session and refresh-token lifetime: a number and d, h or m (30d, 12h, 90m)
-  @Matches(/^\d+[dhm]$/)
-  @IsOptional()
-  JWT_REFRESH_EXPIRES_IN?: string
-
   // bcrypt cost; 4 is only for fast tests (see assertProductionSecrets)
   @Type(() => Number)
   @IsInt()
@@ -128,22 +97,6 @@ class EnvironmentVariables {
   @Max(15)
   @IsOptional()
   BCRYPT_ROUNDS?: number
-
-  @IsString()
-  @IsOptional()
-  S3_BUCKET?: string
-
-  @IsString()
-  @IsOptional()
-  S3_REGION?: string
-
-  @IsString()
-  @IsOptional()
-  S3_BASE_URL?: string
-
-  @IsString()
-  @IsOptional()
-  S3_UPLOAD_PREFIX?: string
 
   @Type(() => Number)
   @IsInt()
@@ -300,37 +253,6 @@ class EnvironmentVariables {
   @IsOptional()
   CACHE_NAMESPACE?: string
 
-  @IsBooleanText()
-  @IsOptional()
-  AUDIT_ENABLED?: string
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @IsOptional()
-  AUDIT_RETENTION_DAYS?: number
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @IsOptional()
-  AUDIT_CRITICAL_RETENTION_DAYS?: number
-
-  @Type(() => Number)
-  @IsInt()
-  @IsOptional()
-  S3_TIMEOUT_MS?: number
-
-  @Type(() => Number)
-  @IsInt()
-  @IsOptional()
-  S3_CIRCUIT_BREAKER_FAILURES?: number
-
-  @Type(() => Number)
-  @IsInt()
-  @IsOptional()
-  S3_CIRCUIT_BREAKER_RESET_MS?: number
-
   @Type(() => Number)
   @IsInt()
   @IsOptional()
@@ -436,65 +358,6 @@ class EnvironmentVariables {
 
   @IsBooleanText()
   @IsOptional()
-  ACCOUNT_LOCKOUT_ENABLED?: string
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @IsOptional()
-  ACCOUNT_LOCKOUT_MAX_ATTEMPTS?: number
-
-  // Milliseconds
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @IsOptional()
-  ACCOUNT_LOCKOUT_DURATION?: number
-
-  // Milliseconds
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @IsOptional()
-  ACCOUNT_LOCKOUT_RESET_PERIOD?: number
-
-  @IsBooleanText()
-  @IsOptional()
-  ACCOUNT_LOCKOUT_NOTIFY_LOCK?: string
-
-  @IsBooleanText()
-  @IsOptional()
-  ACCOUNT_LOCKOUT_NOTIFY_UNLOCK?: string
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(0)
-  @IsOptional()
-  PASSWORD_CHANGE_COOLDOWN_HOURS?: number
-
-  @IsBooleanText()
-  @IsOptional()
-  ENABLE_BREACH_DETECTION?: string
-
-  @IsBooleanText()
-  @IsOptional()
-  ATTACHMENT_ASYNC_PROCESSING?: string
-
-  // Megabytes of multipart uploads a process holds in memory at once
-  @Type(() => Number)
-  @IsInt()
-  @Min(110)
-  @IsOptional()
-  ATTACHMENT_MAX_IN_FLIGHT_MB?: number
-
-  @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  @IsOptional()
-  STORY_KEEP_AUTO_VERSIONS?: number
-
-  @IsBooleanText()
-  @IsOptional()
   SWAGGER_ENABLED?: string
 
   @IsBooleanText()
@@ -530,30 +393,21 @@ class EnvironmentVariables {
 
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  @Max(65535)
-  @IsOptional()
-  BULL_BOARD_PORT?: number
-
-  @Type(() => Number)
-  @IsInt()
   @Min(0)
   @IsOptional()
   WORKER_SHUTDOWN_TIMEOUT_MS?: number
 }
 
-export function validate(config: Record<string, unknown>) {
-  const validatedConfig = plainToInstance(EnvironmentVariables, config, {
-    enableImplicitConversion: true
-  })
+export function validateEnvironment<T extends object>(
+  schema: new () => T,
+  config: Record<string, unknown>
+): T {
+  const validatedConfig = plainToInstance(schema, config, { enableImplicitConversion: true })
   const errors = validateSync(validatedConfig, { skipMissingProperties: false })
 
   if (errors.length > 0) {
     throw new Error(errors.toString())
   }
-
-  assertProductionSecrets(config)
-
   return validatedConfig
 }
 
@@ -562,20 +416,31 @@ const MIN_DEPLOYED_BCRYPT_ROUNDS = 10
 const PLACEHOLDER_PATTERN = /change-me|changeme|admin123|^secret$|^password$/i
 
 /**
- * Fails fast when secrets are missing, short, or left at placeholder values, and when
- * CORS is left open. Applies to every environment except development and test (staging
- * included), so a deployed instance can never boot with the local defaults.
+ * Fails fast on settings that are only acceptable locally, such as missing secrets.
+ * Applies to every environment except development and test (staging included), so a
+ * deployed instance can never boot with the local defaults.
  */
-export function assertProductionSecrets(
+export function refuseInDeployment(
   config: Record<string, unknown>,
-  required: string[] = ['JWT_SECRET', 'DB_PASSWORD']
+  findProblems: (env: string) => string[]
 ): void {
   const env = typeof config.NODE_ENV === 'string' ? config.NODE_ENV : 'development'
   if (isLocalEnvironment(env)) {
     return
   }
+  const problems = findProblems(env)
+  if (problems.length > 0) {
+    throw new Error(`Insecure ${env} configuration:\n  - ${problems.join('\n  - ')}`)
+  }
+}
 
-  const problems = required.flatMap(key => {
+/** Secrets that are missing or left at placeholder values */
+export function secretProblems(
+  config: Record<string, unknown>,
+  required: string[],
+  env: string
+): string[] {
+  return required.flatMap(key => {
     const value = config[key]
     if (typeof value !== 'string' || value.length === 0) {
       return [`${key} is required in ${env}`]
@@ -588,56 +453,61 @@ export function assertProductionSecrets(
     }
     return []
   })
+}
 
-  // Only when validating the app's own config (custom key lists check just those keys)
-  if (required.includes('JWT_SECRET')) {
-    // Environment values are strings; validate() converts only its own copy
-    const rounds = Number(config.BCRYPT_ROUNDS)
-    if (config.BCRYPT_ROUNDS !== undefined && rounds < MIN_DEPLOYED_BCRYPT_ROUNDS) {
-      problems.push(`BCRYPT_ROUNDS must be at least ${MIN_DEPLOYED_BCRYPT_ROUNDS} in ${env}`)
-    }
+/** What no deployed application may leave open: CORS, database TLS, certificate checks */
+export function baseProblems(config: Record<string, unknown>, env: string): string[] {
+  const problems: string[] = []
 
-    const corsOrigin = config.CORS_ORIGIN
-    if (typeof corsOrigin !== 'string' || corsOrigin.split(',').some(o => o.trim() === '*')) {
-      problems.push(`CORS_ORIGIN must list the allowed origins in ${env} (no "*")`)
-    }
-
-    // Emailed links would otherwise point at localhost
-    const publicUrl = config.APP_PUBLIC_URL
-    if (typeof publicUrl !== 'string' || !/^https?:\/\/[^\s/]+/.test(publicUrl)) {
-      problems.push(`APP_PUBLIC_URL must be the site's http(s) URL in ${env}`)
-    }
-
-    // Database credentials and every row cross this connection: a remote host needs an
-    // explicit TLS decision ("false" only for a private network), and a verified certificate
-    const dbHost = typeof config.DB_HOST === 'string' ? config.DB_HOST.trim() : ''
-    const localDb = ['', 'localhost', '127.0.0.1', '::1'].includes(dbHost) || dbHost.startsWith('/')
-    if (!localDb && (config.DB_SSL === undefined || String(config.DB_SSL).trim() === '')) {
-      problems.push(
-        `DB_SSL must be set for the remote database host in ${env} (true, or false on a private network)`
-      )
-    }
-
-    // Unset, mail goes to the development test inbox: resets and verifications would
-    // never reach anyone
-    const smtpHost = typeof config.SMTP_HOST === 'string' ? config.SMTP_HOST.trim() : ''
-    if (!smtpHost || smtpHost === 'smtp.ethereal.email') {
-      problems.push(`SMTP_HOST must be the real mail server in ${env}`)
-    }
-
-    // Credentials, reset and verification links travel over this connection
-    for (const key of [
-      'SMTP_REQUIRE_TLS',
-      'SMTP_TLS_REJECT_UNAUTHORIZED',
-      'DB_SSL_REJECT_UNAUTHORIZED'
-    ]) {
-      if (String(config[key]).trim().toLowerCase() === 'false') {
-        problems.push(`${key}=false is only allowed in development and test`)
-      }
-    }
+  // Environment values are strings; validateEnvironment converts only its own copy
+  const rounds = Number(config.BCRYPT_ROUNDS)
+  if (config.BCRYPT_ROUNDS !== undefined && rounds < MIN_DEPLOYED_BCRYPT_ROUNDS) {
+    problems.push(`BCRYPT_ROUNDS must be at least ${MIN_DEPLOYED_BCRYPT_ROUNDS} in ${env}`)
   }
 
-  if (problems.length > 0) {
-    throw new Error(`Insecure ${env} configuration:\n  - ${problems.join('\n  - ')}`)
+  const corsOrigin = config.CORS_ORIGIN
+  if (typeof corsOrigin !== 'string' || corsOrigin.split(',').some(o => o.trim() === '*')) {
+    problems.push(`CORS_ORIGIN must list the allowed origins in ${env} (no "*")`)
   }
+
+  // Database credentials and every row cross this connection: a remote host needs an
+  // explicit TLS decision ("false" only for a private network), and a verified certificate
+  const dbHost = typeof config.DB_HOST === 'string' ? config.DB_HOST.trim() : ''
+  const localDb = ['', 'localhost', '127.0.0.1', '::1'].includes(dbHost) || dbHost.startsWith('/')
+  if (!localDb && (config.DB_SSL === undefined || String(config.DB_SSL).trim() === '')) {
+    problems.push(
+      `DB_SSL must be set for the remote database host in ${env} (true, or false on a private network)`
+    )
+  }
+
+  // Credentials, reset and verification links travel over these connections
+  for (const key of [
+    'SMTP_REQUIRE_TLS',
+    'SMTP_TLS_REJECT_UNAUTHORIZED',
+    'DB_SSL_REJECT_UNAUTHORIZED'
+  ]) {
+    if (String(config[key]).trim().toLowerCase() === 'false') {
+      problems.push(`${key}=false is only allowed in development and test`)
+    }
+  }
+  return problems
+}
+
+/** For an application that sends mail */
+export function emailProblems(config: Record<string, unknown>, env: string): string[] {
+  const problems: string[] = []
+
+  // Emailed links would otherwise point at localhost
+  const publicUrl = config.APP_PUBLIC_URL
+  if (typeof publicUrl !== 'string' || !/^https?:\/\/[^\s/]+/.test(publicUrl)) {
+    problems.push(`APP_PUBLIC_URL must be the site's http(s) URL in ${env}`)
+  }
+
+  // Unset, mail goes to the development test inbox: resets and verifications would
+  // never reach anyone
+  const smtpHost = typeof config.SMTP_HOST === 'string' ? config.SMTP_HOST.trim() : ''
+  if (!smtpHost || smtpHost === 'smtp.ethereal.email') {
+    problems.push(`SMTP_HOST must be the real mail server in ${env}`)
+  }
+  return problems
 }

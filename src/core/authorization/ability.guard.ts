@@ -11,11 +11,9 @@ import { Request } from 'express'
 
 import { EventBus } from '@core/events'
 
-import { AccessDeniedEvent } from '../events/access-denied.event'
-import { AclPrincipal } from '../types/acl-principal'
-
-import { CHECK_ABILITY, RequiredRule } from './ability.decorator'
-import { AbilityFactory } from './ability.factory'
+import { AbilitySource, Principal } from './ability'
+import { AccessDeniedEvent } from './access-denied.event'
+import { CHECK_ABILITY, RequiredRule } from './check-ability.decorator'
 
 /**
  * Route-level permission check: the user needs any one of the @CheckAbility rules
@@ -33,7 +31,7 @@ export class AbilityGuard implements CanActivate {
 
   constructor(
     private readonly reflector: Reflector,
-    private readonly abilityFactory: AbilityFactory,
+    private readonly abilities: AbilitySource,
     private readonly eventBus: EventBus
   ) {}
 
@@ -49,14 +47,13 @@ export class AbilityGuard implements CanActivate {
       throw new ForbiddenException('Access denied')
     }
 
-    const req = context.switchToHttp().getRequest<Request & { user?: AclPrincipal }>()
+    const req = context.switchToHttp().getRequest<Request & { user?: Principal }>()
     const user = req.user
     if (!user) {
       throw new UnauthorizedException('Authentication required')
     }
 
-    const ability = this.abilityFactory.createForUser(user)
-    if (!rules.some(rule => ability.can(rule.action, rule.subject))) {
+    if (!this.abilities.allowsAny(user, rules)) {
       const required = rules.map(r => `${r.action} ${r.subject}`).join(' OR ')
       await this.eventBus.publish(AccessDeniedEvent.fromRequest(req, user, required))
       throw new ForbiddenException(`Insufficient permissions. Required: ${required}`)

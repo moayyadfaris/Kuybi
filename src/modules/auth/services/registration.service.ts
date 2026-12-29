@@ -1,12 +1,11 @@
 import { BadRequestException, ConflictException, Injectable } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { EmailQueueService } from '@infrastructure/email'
 import { randomUUID } from 'crypto'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 import { EntityManager } from 'typeorm'
 
 import { RoleRepository } from '@modules/acl'
-import { EmailVerificationRepository, UserRepository } from '@modules/users'
+import { AccountEmails, EmailVerificationRepository, UserRepository } from '@modules/users'
 import { EmailVerification, User } from '@modules/users/entities'
 
 import { hashTokenSecret, PasswordHasher } from '@core/security'
@@ -28,7 +27,7 @@ export class RegistrationService {
     private readonly userRepository: UserRepository,
     private readonly emailVerificationRepository: EmailVerificationRepository,
     private readonly roleRepository: RoleRepository,
-    private readonly emailQueueService: EmailQueueService,
+    private readonly accountEmails: AccountEmails,
     private readonly configService: ConfigService,
     @InjectPinoLogger(RegistrationService.name)
     private readonly logger: PinoLogger
@@ -67,7 +66,7 @@ export class RegistrationService {
     const savedUser = await this.userRepository.transaction(async manager => {
       const savedUser = await manager.save(manager.create(User, newUser))
       const link = await this.storeVerificationToken(manager, savedUser)
-      await this.emailQueueService.queueWelcomeEmail(savedUser.email, firstName, link, {
+      await this.accountEmails.queueWelcomeEmail(savedUser.email, firstName, link, {
         priority: 1,
         manager
       })
@@ -117,7 +116,7 @@ export class RegistrationService {
           emailVerifiedAt: now,
           isVerified: true
         })
-        await this.emailQueueService.queueVerifiedSuccessEmail(
+        await this.accountEmails.queueVerifiedSuccessEmail(
           user.email,
           firstNameOf(user),
           `${this.appUrl}/login`,
@@ -153,7 +152,7 @@ export class RegistrationService {
         { expiresAt: new Date() }
       )
       const link = await this.storeVerificationToken(manager, user)
-      await this.emailQueueService.queueVerificationEmail(
+      await this.accountEmails.queueVerificationEmail(
         user.email,
         firstNameOf(user),
         link,

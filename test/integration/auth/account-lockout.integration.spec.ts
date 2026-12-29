@@ -10,22 +10,24 @@ import { APP_GUARD } from '@nestjs/core'
 import { Test, TestingModule } from '@nestjs/testing'
 import { ThrottlerGuard } from '@nestjs/throttler'
 import { TypeOrmModule } from '@nestjs/typeorm'
-import { configureApp } from '@app/app.setup'
+import configuration from '@app/config/configuration'
 import { ENTITIES } from '@app/database/entities'
-import { EmailService } from '@infrastructure/email/services/email.service'
 import * as bcrypt from 'bcrypt'
 import { Queue } from 'bullmq'
 import { LoggerModule } from 'nestjs-pino'
 import request from 'supertest'
 import { DataSource } from 'typeorm'
 
-import configuration from '@core/config/configuration'
+import { AccountSecurityJobType, AuthQueueName } from '@modules/auth/jobs/auth-queues'
+import { AccountEmailSender } from '@modules/users/emails/account-email-sender'
+
+import { configureApp } from '@core/app/app.setup'
 import { EventsModule } from '@core/events'
 import { OutboxMessage } from '@core/outbox'
 import { SentryModule } from '@core/sentry'
 
 import { CacheService } from '../../../src/core/cache/services/cache.service'
-import { AccountSecurityJobType, QueueName } from '../../../src/core/queues/jobs/types'
+import { QueueName } from '../../../src/core/queues/jobs/types'
 import { AuthModule } from '../../../src/modules/auth/auth.module'
 import { AccountSecurityProcessor } from '../../../src/modules/auth/jobs/account-security.processor'
 import { AccountLockoutService } from '../../../src/modules/auth/services/account-lockout.service'
@@ -105,7 +107,7 @@ describe('Account Lockout Integration Tests', () => {
           }
         }),
         BullModule.registerQueue(
-          { name: QueueName.ACCOUNT_SECURITY },
+          { name: AuthQueueName.ACCOUNT_SECURITY },
           // AccountSecurityProcessor routes exhausted jobs to the dead-letter queue
           { name: QueueName.DEAD_LETTER }
         ),
@@ -133,7 +135,7 @@ describe('Account Lockout Integration Tests', () => {
 
     dataSource = moduleFixture.get<DataSource>(DataSource)
     accountLockoutService = moduleFixture.get<AccountLockoutService>(AccountLockoutService)
-    accountSecurityQueue = moduleFixture.get<Queue>(getQueueToken(QueueName.ACCOUNT_SECURITY))
+    accountSecurityQueue = moduleFixture.get<Queue>(getQueueToken(AuthQueueName.ACCOUNT_SECURITY))
     accountSecurityProcessor = moduleFixture.get<AccountSecurityProcessor>(AccountSecurityProcessor)
     roles = await seedDefaultRoles(dataSource)
 
@@ -181,7 +183,7 @@ describe('Account Lockout Integration Tests', () => {
   describe('Lockout notification', () => {
     // The lock happens inside the login request: SMTP must not run there
     it('queues the lockout email in the outbox instead of sending it inline', async () => {
-      const smtp = jest.spyOn(app.get(EmailService), 'sendAccountLockedEmail')
+      const smtp = jest.spyOn(app.get(AccountEmailSender), 'sendAccountLockedEmail')
       await dataSource.query('DELETE FROM outbox_messages')
 
       await lockAccountDirectly()

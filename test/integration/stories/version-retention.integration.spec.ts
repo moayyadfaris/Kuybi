@@ -9,11 +9,10 @@ import { PinoLogger } from 'nestjs-pino'
 
 import { Story } from '@modules/stories/entities/story.entity'
 import { StoryVersion, VersionType } from '@modules/stories/entities/story-version.entity'
+import { VersionCleanupJobType } from '@modules/stories/jobs/stories-queues'
 import { VersionCleanupProcessor } from '@modules/stories/jobs/version-cleanup.processor'
 import { StoryVersionRepository } from '@modules/stories/repositories/story-version.repository'
 import { StoriesModule } from '@modules/stories/stories.module'
-
-import { VersionCleanupJobType } from '@core/queues/jobs/types'
 
 import { StoryFactory } from '../../factories/story.factory'
 import { Actor, createHttpTestApp, HttpTestApp } from '../../helpers/http-test-app'

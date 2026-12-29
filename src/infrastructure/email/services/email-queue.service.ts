@@ -7,17 +7,10 @@ import { EntityManager } from 'typeorm'
 
 import { OutboxService } from '@core/outbox'
 import {
-  AccountLockedEmailJobData,
-  AccountUnlockedEmailJobData,
   CustomEmailJobData,
   DEFAULT_EMAIL_JOB_OPTIONS,
   EmailJobOptions,
-  EmailJobType,
-  PasswordChangedEmailJobData,
-  PasswordResetEmailJobData,
-  VerificationEmailJobData,
-  VerifiedSuccessEmailJobData,
-  WelcomeEmailJobData
+  SEND_CUSTOM_EMAIL
 } from '@core/queues/jobs/email-jobs'
 import { QueueName } from '@core/queues/jobs/types'
 
@@ -67,211 +60,15 @@ export class EmailQueueService {
   ) {}
 
   /**
-   * Queue a welcome email
-   */
-  async queueWelcomeEmail(
-    to: string,
-    userName: string,
-    verificationLink: string,
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: WelcomeEmailJobData = {
-      to,
-      userName,
-      verificationLink
-    }
-
-    const jobId = await this.enqueue(EmailJobType.SEND_WELCOME, jobData, options)
-
-    this.logger.info(
-      {
-        jobId,
-        jobType: EmailJobType.SEND_WELCOME,
-        to: maskEmail(to)
-      },
-      'Welcome email queued'
-    )
-
-    return jobId
-  }
-
-  /**
-   * Queue a verification email
-   */
-  async queueVerificationEmail(
-    to: string,
-    userName: string,
-    verificationLink: string,
-    expiresIn?: string,
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: VerificationEmailJobData = {
-      to,
-      userName,
-      verificationLink,
-      expiresIn
-    }
-
-    const jobId = await this.enqueue(EmailJobType.SEND_VERIFICATION, jobData, options)
-
-    this.logger.info(
-      {
-        jobId,
-        jobType: EmailJobType.SEND_VERIFICATION,
-        to: maskEmail(to)
-      },
-      'Verification email queued'
-    )
-
-    return jobId
-  }
-
-  /**
-   * Queue a verified success email
-   */
-  async queueVerifiedSuccessEmail(
-    to: string,
-    userName: string,
-    loginUrl: string,
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: VerifiedSuccessEmailJobData = {
-      to,
-      userName,
-      loginUrl
-    }
-
-    const jobId = await this.enqueue(EmailJobType.SEND_VERIFIED_SUCCESS, jobData, options)
-
-    this.logger.info(
-      {
-        jobId,
-        jobType: EmailJobType.SEND_VERIFIED_SUCCESS,
-        to: maskEmail(to)
-      },
-      'Verified success email queued'
-    )
-
-    return jobId
-  }
-
-  /**
-   * Queue a password reset email
-   */
-  async sendPasswordResetEmail(
-    data: {
-      to: string
-      firstName: string
-      resetLink: string
-      resetToken: string
-      expiresInMinutes: number
-    },
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: PasswordResetEmailJobData = {
-      to: data.to,
-      userName: data.firstName,
-      resetLink: data.resetLink,
-      expiresIn: `${data.expiresInMinutes} minutes`
-    }
-
-    const jobId = await this.enqueue(EmailJobType.SEND_PASSWORD_RESET, jobData, options)
-
-    this.logger.info(
-      {
-        jobId,
-        jobType: EmailJobType.SEND_PASSWORD_RESET,
-        to: maskEmail(data.to)
-      },
-      'Password reset email queued'
-    )
-
-    return jobId
-  }
-
-  /**
-   * Queue a password changed confirmation email
-   */
-  async sendPasswordChangedEmail(
-    data: {
-      to: string
-      firstName: string
-      resetTime: string
-      resetIpAddress: string
-    },
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: PasswordChangedEmailJobData = {
-      to: data.to,
-      userName: data.firstName,
-      changeTime: new Date(data.resetTime),
-      ipAddress: data.resetIpAddress
-    }
-
-    const jobId = await this.enqueue(EmailJobType.SEND_PASSWORD_CHANGED, jobData, options)
-
-    this.logger.info(
-      {
-        jobId,
-        jobType: EmailJobType.SEND_PASSWORD_CHANGED,
-        to: maskEmail(data.to)
-      },
-      'Password changed email queued'
-    )
-
-    return jobId
-  }
-
-  async queueAccountLockedEmail(
-    data: {
-      to: string
-      userName: string
-      lockedAt: Date
-      lockedUntil: Date
-      failedAttempts: number
-    },
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: AccountLockedEmailJobData = {
-      to: data.to,
-      userName: data.userName,
-      lockedAt: data.lockedAt.toISOString(),
-      lockedUntil: data.lockedUntil.toISOString(),
-      failedAttempts: data.failedAttempts
-    }
-    return this.enqueue(EmailJobType.SEND_ACCOUNT_LOCKED, jobData, { priority: 1, ...options })
-  }
-
-  async queueAccountUnlockedEmail(
-    data: {
-      to: string
-      userName: string
-      unlockedAt: Date
-      unlockType: 'automatic' | 'manual'
-      previousAttempts?: number
-    },
-    options?: EmailEnqueueOptions
-  ): Promise<string> {
-    const jobData: AccountUnlockedEmailJobData = {
-      to: data.to,
-      userName: data.userName,
-      unlockedAt: data.unlockedAt.toISOString(),
-      unlockType: data.unlockType,
-      previousAttempts: data.previousAttempts
-    }
-    return this.enqueue(EmailJobType.SEND_ACCOUNT_UNLOCKED, jobData, options)
-  }
-
-  /**
    * Queue a custom email
    */
   async queueCustomEmail(data: CustomEmailJobData, options?: EmailEnqueueOptions): Promise<string> {
-    const jobId = await this.enqueue(EmailJobType.SEND_CUSTOM, data, options)
+    const jobId = await this.enqueue(SEND_CUSTOM_EMAIL, data, options)
 
     this.logger.info(
       {
         jobId,
-        jobType: EmailJobType.SEND_CUSTOM,
+        jobType: SEND_CUSTOM_EMAIL,
         to: maskEmail(data.to),
         subject: data.subject
       },
@@ -281,11 +78,8 @@ export class EmailQueueService {
     return jobId
   }
 
-  private enqueue(
-    name: EmailJobType,
-    data: object,
-    options: EmailEnqueueOptions = {}
-  ): Promise<string> {
+  /** Queues a job that EmailJobHandlers knows by this name */
+  enqueue(name: string, data: object, options: EmailEnqueueOptions = {}): Promise<string> {
     const { manager, delay, ...jobOptions } = options
     return this.outbox.enqueue(
       {

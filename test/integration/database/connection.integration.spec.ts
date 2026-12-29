@@ -4,9 +4,10 @@
  * forever), a name in pg_stat_activity, and for migrations a lock timeout (DDL waiting
  * for a lock blocks every query queued behind it) and one run at a time.
  */
-import { withMigrationLock } from '@app/database/migration-lock'
-import { DatabaseConfig, postgresOptions } from '@app/database/postgres-options'
 import { DataSource } from 'typeorm'
+
+import { withMigrationLock } from '@core/database/migration-lock'
+import { DatabaseConfig, postgresOptions } from '@core/database/postgres-options'
 
 import { testConfig } from '../../test.config'
 
@@ -25,7 +26,9 @@ const config: DatabaseConfig = {
 describe('Database connections', () => {
   const open: DataSource[] = []
   const connect = async (purpose?: 'migrations') => {
-    const dataSource = new DataSource(postgresOptions(config, purpose))
+    const dataSource = new DataSource(
+      postgresOptions(config, { name: 'kuybi', entities: [] }, purpose)
+    )
     open.push(await dataSource.initialize())
     return dataSource
   }

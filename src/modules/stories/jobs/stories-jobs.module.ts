@@ -6,6 +6,7 @@ import { QueuesModule } from '@core/queues/queues.module'
 import { StoryVersion } from '../entities/story-version.entity'
 import { StoriesModule } from '../stories.module'
 
+import { StoryQueues } from './stories-queues'
 import { VersionCleanupProcessor } from './version-cleanup.processor'
 import { VersionCleanupScheduler } from './version-cleanup.scheduler'
 
@@ -14,7 +15,7 @@ import { VersionCleanupScheduler } from './version-cleanup.scheduler'
  * processors start consuming as soon as they are instantiated.
  */
 @Module({
-  imports: [QueuesModule, StoriesModule, TypeOrmModule.forFeature([StoryVersion])],
+  imports: [QueuesModule, StoryQueues, StoriesModule, TypeOrmModule.forFeature([StoryVersion])],
   providers: [VersionCleanupProcessor, VersionCleanupScheduler]
 })
 export class StoriesJobsModule {}

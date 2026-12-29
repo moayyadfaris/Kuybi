@@ -1,12 +1,10 @@
 import { CanActivate, INestApplication } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { Test, TestingModule } from '@nestjs/testing'
-import { configureApp } from '@app/app.setup'
 import { randomUUID } from 'crypto'
 import { LoggerModule, PinoLogger } from 'nestjs-pino'
 import request from 'supertest'
 
-import { AbilityGuard } from '@modules/acl/abilities/ability.guard'
 import { SuperAdminGuard } from '@modules/acl/guards/super-admin.guard'
 import { AuditController } from '@modules/audit/controllers/audit.controller'
 import { AuditLogFilters, AuditLogRepository } from '@modules/audit/database/audit-log.repository'
@@ -18,7 +16,9 @@ import {
 } from '@modules/audit/entities/audit-log.entity'
 import { AuditQueryService } from '@modules/audit/services/audit-query.service'
 
+import { configureApp } from '@core/app/app.setup'
 import { JwtAuthGuard } from '@core/auth/jwt-auth.guard'
+import { AbilityGuard } from '@core/authorization'
 
 import { testConfig } from '../../test.config'
 

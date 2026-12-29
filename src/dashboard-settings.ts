@@ -1,10 +1,12 @@
-import { assertProductionSecrets } from '@core/config/validation'
+import { refuseInDeployment, secretProblems } from '@core/config/validation'
 
 export interface DashboardSettings {
   host: string
   port: number
   username: string
   password: string
+  /** As configuration.ts derives it (APP_NAMESPACE) */
+  queuePrefix: string
   redis: { host: string; port: number; password?: string; db: number }
 }
 
@@ -19,13 +21,14 @@ export function dashboardSettings(env: NodeJS.ProcessEnv = process.env): Dashboa
   if (!password) {
     throw new Error('BULL_BOARD_PASSWORD must be set to start the Bull Board dashboard')
   }
-  assertProductionSecrets(env, ['BULL_BOARD_PASSWORD'])
+  refuseInDeployment(env, name => secretProblems(env, ['BULL_BOARD_PASSWORD'], name))
 
   return {
     host: env.BULL_BOARD_HOST || '127.0.0.1',
     port: parseInt(env.BULL_BOARD_PORT || '4050', 10),
     username: env.BULL_BOARD_USERNAME || 'admin',
     password,
+    queuePrefix: env.APP_NAMESPACE ? `bull-${env.APP_NAMESPACE}` : 'bull',
     redis: {
       host: env.REDIS_HOST || 'localhost',
       port: parseInt(env.REDIS_PORT || '6379', 10),

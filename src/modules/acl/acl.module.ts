@@ -2,11 +2,11 @@ import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 
 // Cache module
+import { AbilityGuard, AbilitySource } from '@core/authorization'
 import { CacheConfigModule } from '@core/cache/cache.module'
 
 // Abilities
 import { AbilityFactory } from './abilities/ability.factory'
-import { AbilityGuard } from './abilities/ability.guard'
 import { PermissionsController } from './controllers/permissions.controller'
 // Controllers
 import { RolesController } from './controllers/roles.controller'
@@ -40,6 +40,7 @@ import { RolesService } from './services/roles.service'
     RolesService,
     PermissionsService,
     AbilityFactory,
+    { provide: AbilitySource, useExisting: AbilityFactory },
     AbilityGuard,
     SuperAdminGuard,
     RoleHierarchyGuard,
@@ -48,6 +49,7 @@ import { RolesService } from './services/roles.service'
   controllers: [RolesController, PermissionsController],
   exports: [
     AbilityFactory,
+    AbilitySource,
     AbilityGuard,
     SuperAdminGuard,
     RoleHierarchyGuard,

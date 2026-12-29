@@ -2,11 +2,11 @@ import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { Repository } from 'typeorm'
 
+import { Action } from '@core/authorization'
 import { CacheService } from '@core/cache/services/cache.service'
 import { BaseRepository } from '@core/database/repositories/base.repository'
 
 import { Permission } from '../entities/permission.entity'
-import { Action } from '../types/actions.enum'
 import { Subject } from '../types/subjects.enum'
 
 @Injectable()

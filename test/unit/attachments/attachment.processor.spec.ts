@@ -8,6 +8,7 @@ import sharp from 'sharp'
 
 import { Attachment } from '@modules/attachments/entities/attachment.entity'
 import { AttachmentProcessor } from '@modules/attachments/jobs/attachment.processor'
+import { AttachmentJobType } from '@modules/attachments/jobs/attachments-queues'
 import { AttachmentRepository } from '@modules/attachments/repositories/attachment.repository'
 import { AttachmentVisibilityService } from '@modules/attachments/services/attachment-visibility.service'
 import { DirectUploadService } from '@modules/attachments/services/direct-upload.service'
@@ -17,8 +18,6 @@ import { ImagePipelineService } from '@modules/attachments/services/image-pipeli
 import { ImageProcessingService } from '@modules/attachments/services/image-processing.service'
 import { S3Service } from '@modules/attachments/services/s3.service'
 import { hasGpsData } from '@modules/attachments/utils/exif-gps.util'
-
-import { AttachmentJobType } from '@core/queues/jobs/types'
 
 const logger = {
   debug: jest.fn(),

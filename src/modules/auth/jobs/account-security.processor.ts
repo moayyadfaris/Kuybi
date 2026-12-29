@@ -3,22 +3,24 @@ import { errorMessage, errorStack } from '@shared/utils/error.util'
 import { Job, Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import {
-  AccountSecurityJobType,
-  CheckExpiredLocksJobData,
-  QueueName,
-  ResetFailedAttemptsJobData,
-  UnlockAccountJobData
-} from '@core/queues/jobs/types'
+import { QueueName } from '@core/queues/jobs/types'
 import { BaseProcessor } from '@core/queues/processors/base.processor'
 
 import { AccountLockoutService } from '../services/account-lockout.service'
+
+import {
+  AccountSecurityJobType,
+  AuthQueueName,
+  CheckExpiredLocksJobData,
+  ResetFailedAttemptsJobData,
+  UnlockAccountJobData
+} from './auth-queues'
 
 /**
  * Account Security Queue Processor
  * Handles automated account lockout/unlock operations
  */
-@Processor(QueueName.ACCOUNT_SECURITY)
+@Processor(AuthQueueName.ACCOUNT_SECURITY)
 export class AccountSecurityProcessor extends BaseProcessor {
   constructor(
     @InjectPinoLogger(AccountSecurityProcessor.name)

@@ -1,6 +1,5 @@
 import { InjectQueue } from '@nestjs/bullmq'
-import { Controller, Get, ServiceUnavailableException } from '@nestjs/common'
-import { ConfigService } from '@nestjs/config'
+import { Controller, Get, Inject, ServiceUnavailableException } from '@nestjs/common'
 import {
   ApiOkResponse,
   ApiOperation,
@@ -21,15 +20,16 @@ import { Queue } from 'bullmq'
 import { CacheService } from '../cache/services/cache.service'
 import { QueueName } from '../queues/jobs/types'
 
-import { S3HealthIndicator } from './indicators/s3.health'
+import { DEPENDENCY_CHECKS, DependencyCheck } from './dependency-check'
 
 /**
  * Probes. They answer 503 when unhealthy: load balancers and Kubernetes read the HTTP
  * status, not the body.
  * - /health/live: the process runs (restart it otherwise)
- * - /health/ready: it can serve requests: database and cache answer (take it out of
- *   rotation otherwise)
- * - /health: everything, for monitoring: also the queue Redis, memory, disk, S3
+ * - /health/ready: it can serve requests: database, cache and every required dependency
+ *   answer (take it out of rotation otherwise)
+ * - /health: everything, for monitoring: also the queue Redis, memory, disk and the
+ *   dependencies the application added
  */
 @ApiTags('health')
 @Controller('health')
@@ -40,9 +40,8 @@ export class HealthController {
     private readonly db: TypeOrmHealthIndicator,
     private readonly memory: MemoryHealthIndicator,
     private readonly disk: DiskHealthIndicator,
-    private readonly s3: S3HealthIndicator,
     private readonly cacheService: CacheService,
-    private readonly configService: ConfigService,
+    @Inject(DEPENDENCY_CHECKS) private readonly dependencies: DependencyCheck[],
     @InjectQueue(QueueName.DEAD_LETTER) private readonly queue: Queue
   ) {}
 
@@ -61,8 +60,9 @@ export class HealthController {
       () => this.memory.checkRSS('memory_rss', 500 * 1024 * 1024),
       () => this.disk.checkStorage('disk', { path: '/', thresholdPercent: 0.95 })
     ]
-    // S3 credentials may come from the AWS chain (IAM role): check whenever a bucket is set
-    if (this.configService.get<string>('s3.bucket')) checks.push(() => this.s3.isHealthy('s3'))
+    for (const dependency of this.dependencies) {
+      if (dependency.enabled()) checks.push(() => dependency.isHealthy(dependency.key))
+    }
 
     const result = await this.health.check(checks)
     return { status: result.status, checks: result.details }
@@ -73,22 +73,33 @@ export class HealthController {
   @ApiOkResponse({ description: 'Ready: the database and the cache answer' })
   @ApiServiceUnavailableResponse({ description: 'Not ready' })
   async ready() {
-    const [database, redis] = await Promise.all([
+    const required = this.dependencies.filter(check => check.required && check.enabled())
+    const [database, redis, ...others] = await Promise.all([
       this.db.pingCheck('database').then(
         () => true,
         () => false
       ),
-      this.cacheService.isHealthy().catch(() => false)
+      this.cacheService.isHealthy().catch(() => false),
+      ...required.map(check =>
+        check.isHealthy(check.key).then(
+          result => result[check.key].status === 'up',
+          () => false
+        )
+      )
     ])
+    const ready = database && redis && others.every(Boolean)
     const body = {
-      status: database && redis ? 'ready' : 'not ready',
+      status: ready ? 'ready' : 'not ready',
       checks: {
         database: database ? 'healthy' : 'unhealthy',
-        redis: redis ? 'healthy' : 'unhealthy'
+        redis: redis ? 'healthy' : 'unhealthy',
+        ...Object.fromEntries(
+          required.map(({ key }, i) => [key, others[i] ? 'healthy' : 'unhealthy'])
+        )
       },
       timestamp: new Date().toISOString()
     }
-    if (!database || !redis) throw new ServiceUnavailableException(body)
+    if (!ready) throw new ServiceUnavailableException(body)
     return body
   }
 

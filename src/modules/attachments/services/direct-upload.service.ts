@@ -11,10 +11,10 @@ import { PinoLogger } from 'nestjs-pino'
 import { User } from '@modules/users/entities'
 
 import { OutboxService } from '@core/outbox'
-import { AttachmentJobType, QueueName } from '@core/queues/jobs/types'
 
 import { AttachmentResponseDto, InitiateUploadDto, InitiateUploadResponseDto } from '../dto'
 import { Attachment } from '../entities/attachment.entity'
+import { AttachmentJobType, AttachmentQueueName } from '../jobs/attachments-queues'
 import { AttachmentRepository } from '../repositories/attachment.repository'
 
 import { AttachmentService } from './attachment.service'
@@ -205,7 +205,7 @@ export class DirectUploadService {
         if (isImage) {
           await this.outbox.enqueue(
             {
-              queue: QueueName.ATTACHMENT_PROCESSING,
+              queue: AttachmentQueueName.ATTACHMENT_PROCESSING,
               name: AttachmentJobType.PROCESS_IMAGE,
               data: {
                 attachmentId: id,

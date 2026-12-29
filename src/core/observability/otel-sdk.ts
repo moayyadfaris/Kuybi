@@ -4,10 +4,11 @@ import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-proto'
 import { resourceFromAttributes } from '@opentelemetry/resources'
 import { NodeSDK } from '@opentelemetry/sdk-node'
 import { ATTR_SERVICE_NAME, ATTR_SERVICE_VERSION } from '@opentelemetry/semantic-conventions'
+import { envFile } from '@shared/utils/environment'
 import * as dotenv from 'dotenv'
 
 // Load environment variables for configuration
-dotenv.config()
+dotenv.config({ path: envFile() })
 
 const logger = new Logger('OpenTelemetry')
 

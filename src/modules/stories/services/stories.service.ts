@@ -8,8 +8,6 @@ import { Action } from '@modules/acl'
 import { CountryRepository } from '@modules/countries'
 import { User } from '@modules/users/entities'
 
-import { MetricsService } from '@core/observability/metrics.service'
-
 import {
   CreateStoryDto,
   StoryFilterDto,
@@ -24,6 +22,7 @@ import { assertStatusTransition } from '../story-status.rules'
 
 import { StoryAccessPolicy } from './story-access.policy'
 import { StoryEnrichmentService } from './story-enrichment.service'
+import { StoryMetrics } from './story-metrics.service'
 import { StoryRelationshipService } from './story-relationship.service'
 import { StoryVersionService } from './story-version.service'
 
@@ -45,7 +44,7 @@ export class StoriesService {
     private readonly logger: PinoLogger,
     private readonly versionService: StoryVersionService,
     private readonly accessPolicy: StoryAccessPolicy,
-    private readonly metricsService: MetricsService,
+    private readonly metrics: StoryMetrics,
     private readonly countryRepository: CountryRepository
   ) {
     this.logger.setContext(StoriesService.name)
@@ -96,7 +95,7 @@ export class StoriesService {
     )
 
     const created = await this.findOne(storyId, { bypassCache: true })
-    this.metricsService.incrementStoryCreated(created.type, created.status)
+    this.metrics.incrementStoryCreated(created.type, created.status)
     this.logger.info(
       { action: 'create_story', storyId, userId, type: created.type, status: created.status },
       'Story created'

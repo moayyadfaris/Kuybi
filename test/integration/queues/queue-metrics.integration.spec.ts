@@ -2,8 +2,7 @@
  * Queue depths on /metrics (queue_jobs{queue,state}): failed jobs and dead letters used
  * to pile up unseen, with nothing to alert on.
  */
-import { getQueueToken } from '@nestjs/bullmq'
-import { ModuleRef } from '@nestjs/core'
+import { DiscoveryService } from '@nestjs/core'
 import { PrometheusController } from '@willsoto/nestjs-prometheus'
 import { Queue } from 'bullmq'
 
@@ -24,10 +23,9 @@ describe('Queue metrics', () => {
   const queues = new Map(
     Object.values(QueueName).map(name => [name, new Queue(name, { connection, prefix })])
   )
-  const moduleRef = {
-    get: (token: string) =>
-      [...queues.entries()].find(([name]) => getQueueToken(name) === token)?.[1]
-  } as unknown as ModuleRef
+  const discovery = {
+    getProviders: () => [{ instance: {} }, ...[...queues.values()].map(instance => ({ instance }))]
+  } as unknown as DiscoveryService
 
   const value = async (queue: string, state: string) => {
     const text = await new PrometheusController().index({ header: () => undefined })
@@ -45,7 +43,7 @@ describe('Queue metrics', () => {
   })
 
   it('reports waiting, delayed and dead-lettered jobs per queue', async () => {
-    new QueueMetrics(moduleRef).onModuleInit()
+    new QueueMetrics(discovery).onModuleInit()
     await queues.get(QueueName.DEAD_LETTER)!.add('dead-letter', { originalQueue: 'email' })
     await queues.get(QueueName.EMAIL)!.add('send-welcome', {}, { delay: 60_000 })
 

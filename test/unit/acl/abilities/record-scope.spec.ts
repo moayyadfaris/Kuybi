@@ -1,9 +1,9 @@
 import { createMongoAbility, RawRuleOf } from '@casl/ability'
 
 import { AppAbility } from '@modules/acl/abilities/ability.factory'
-import { recordScope } from '@modules/acl/abilities/record-scope'
-import { Action } from '@modules/acl/types/actions.enum'
 import { Subject } from '@modules/acl/types/subjects.enum'
+
+import { Action, recordScope } from '@core/authorization'
 
 const COLUMNS = ['status', 'userId']
 const scopeOf = (rules: RawRuleOf<AppAbility>[]) =>

@@ -3,7 +3,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { Queue } from 'bullmq'
 
-import { QueueName, VersionCleanupJobType } from '@core/queues/jobs/types'
+import { StoryQueueName, VersionCleanupJobType } from './stories-queues'
 
 /** Schedulers of earlier releases, removed so their jobs stop firing */
 const RETIRED_SCHEDULERS = ['version-archive-weekly']
@@ -15,7 +15,7 @@ const RETIRED_SCHEDULERS = ['version-archive-weekly']
 @Injectable()
 export class VersionCleanupScheduler implements OnModuleInit {
   constructor(
-    @InjectQueue(QueueName.VERSION_CLEANUP)
+    @InjectQueue(StoryQueueName.VERSION_CLEANUP)
     private readonly versionQueue: Queue,
     private readonly configService: ConfigService
   ) {}

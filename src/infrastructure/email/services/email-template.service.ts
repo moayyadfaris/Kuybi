@@ -6,20 +6,25 @@ import * as Handlebars from 'handlebars'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 import * as path from 'path'
 
-import { EmailTemplate, EmailTemplateContext } from '../interfaces/email-template.interface'
+import { EmailTemplateContext } from '../interfaces/email-template.interface'
 
 @Injectable()
 export class EmailTemplateService {
-  private templateCache: Map<EmailTemplate, HandlebarsTemplateDelegate> = new Map()
-  private readonly templatesPath: string
+  private templateCache: Map<string, HandlebarsTemplateDelegate> = new Map()
+  /** Template name to file */
+  private readonly templates = new Map<string, string>()
 
   constructor(
     private readonly configService: ConfigService,
     @InjectPinoLogger(EmailTemplateService.name)
     private readonly logger: PinoLogger
   ) {
-    this.templatesPath = path.join(__dirname, '..', 'templates')
     this.registerHelpers()
+  }
+
+  /** Makes `<directory>/<name>.hbs` available as template `<name>`; a feature owns its files */
+  addTemplates(directory: string, names: string[]): void {
+    for (const name of names) this.templates.set(name, path.join(directory, `${name}.hbs`))
   }
 
   /**
@@ -55,7 +60,7 @@ export class EmailTemplateService {
   /**
    * Load and compile a template
    */
-  private loadTemplate(template: EmailTemplate): HandlebarsTemplateDelegate {
+  private loadTemplate(template: string): HandlebarsTemplateDelegate {
     try {
       // Check cache first
       if (this.templateCache.has(template)) {
@@ -63,10 +68,9 @@ export class EmailTemplateService {
       }
 
       // Load template file
-      const templatePath = path.join(this.templatesPath, `${template}.hbs`)
-
-      if (!fs.existsSync(templatePath)) {
-        throw new Error(`Template file not found: ${templatePath}`)
+      const templatePath = this.templates.get(template)
+      if (!templatePath || !fs.existsSync(templatePath)) {
+        throw new Error(`Email template not found: ${templatePath ?? template}`)
       }
 
       const templateContent = fs.readFileSync(templatePath, 'utf-8')
@@ -87,7 +91,7 @@ export class EmailTemplateService {
   /**
    * Render a template with context
    */
-  async render(template: EmailTemplate, context: EmailTemplateContext): Promise<string> {
+  async render(template: string, context: EmailTemplateContext): Promise<string> {
     try {
       // Add default context values
       const enrichedContext: EmailTemplateContext = {
@@ -126,7 +130,7 @@ export class EmailTemplateService {
    * Preload all templates (useful for production startup)
    */
   async preloadTemplates(): Promise<void> {
-    const templates = Object.values(EmailTemplate)
+    const templates = [...this.templates.keys()]
 
     for (const template of templates) {
       try {

@@ -2,13 +2,15 @@ import { InjectQueue, Processor } from '@nestjs/bullmq'
 import { Job, Queue } from 'bullmq'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { ContentJobType, QueueName } from '@core/queues/jobs/types'
+import { QueueName } from '@core/queues/jobs/types'
 import { BaseProcessor } from '@core/queues/processors/base.processor'
 
 import { ContentService } from '../services/content.service'
 
+import { ContentJobType, ContentQueueName } from './post-types-queues'
+
 /** Publishes scheduled entries whose time has come (ContentPublishingScheduler, every minute) */
-@Processor(QueueName.CONTENT_PUBLISHING)
+@Processor(ContentQueueName.CONTENT_PUBLISHING)
 export class ContentPublishingProcessor extends BaseProcessor {
   constructor(
     private readonly contentService: ContentService,

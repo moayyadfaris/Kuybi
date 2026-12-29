@@ -1,13 +1,14 @@
 import { subject } from '@casl/ability'
 
-import { AbilityFactory, asSubject } from '@modules/acl/abilities/ability.factory'
+import { AbilityFactory } from '@modules/acl/abilities/ability.factory'
 import { Permission } from '@modules/acl/entities/permission.entity'
 import { Role } from '@modules/acl/entities/role.entity'
 import { RolePermission } from '@modules/acl/entities/role-permission.entity'
 import { UserRole } from '@modules/acl/entities/user-role.entity'
-import { Action } from '@modules/acl/types/actions.enum'
 import { Subject } from '@modules/acl/types/subjects.enum'
 import { User } from '@modules/users/entities/user.entity'
+
+import { Action, asSubject } from '@core/authorization'
 
 const permission = (
   action: Action,

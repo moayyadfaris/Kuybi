@@ -10,7 +10,6 @@ import { UsersModule } from '@modules/users'
 
 import { CacheConfigModule } from '@core/cache/cache.module'
 import { IdempotencyModule } from '@core/idempotency'
-import { MetricsModule } from '@core/observability/metrics.module'
 
 import { StoriesController } from './controllers/stories.controller'
 import { StoryVersionController } from './controllers/story-version.controller'
@@ -24,6 +23,7 @@ import { StoryAccessPolicy } from './services/story-access.policy'
 import { StoryEnrichmentService } from './services/story-enrichment.service'
 import { StoryLifecycleService } from './services/story-lifecycle.service'
 import { StoryMediaService } from './services/story-media.service'
+import { storyMetricsProviders } from './services/story-metrics.service'
 import { StoryRelationshipService } from './services/story-relationship.service'
 import { StoryVersionService } from './services/story-version.service'
 import { StoryVersionBranchService } from './services/versioning/story-version-branch.service'
@@ -33,7 +33,6 @@ import { StoryVersionBranchService } from './services/versioning/story-version-b
     IdempotencyModule,
     TypeOrmModule.forFeature([Story, StoryVersion]),
     CacheConfigModule,
-    MetricsModule,
     AclModule,
     AttachmentsModule,
     UsersModule,
@@ -48,6 +47,7 @@ import { StoryVersionBranchService } from './services/versioning/story-version-b
     StoryMediaService,
     StoryAccessPolicy,
     StoriesService,
+    ...storyMetricsProviders,
     StoryVersionService,
     StoryVersionBranchService,
     StoryRepository,

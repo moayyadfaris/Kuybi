@@ -1,77 +1,36 @@
+import { EmailJobHandlers } from '@infrastructure/email'
 import { PinoLogger } from 'nestjs-pino'
 
-import { DEFAULT_EMAIL_JOB_OPTIONS, EmailJobType } from '@core/queues/jobs/email-jobs'
+import { DEFAULT_EMAIL_JOB_OPTIONS, SEND_CUSTOM_EMAIL } from '@core/queues/jobs/email-jobs'
 import { EmailProcessor } from '@core/queues/processors/email.processor'
 
-describe('EmailProcessor account emails', () => {
-  const emailService = {
-    sendAccountLockedEmail: jest.fn(),
-    sendAccountUnlockedEmail: jest.fn(),
-    sendPasswordChangedEmail: jest.fn()
-  }
+describe('EmailProcessor', () => {
+  const emailService = { sendMail: jest.fn() }
   const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn(), debug: jest.fn() }
+  const handlers = new EmailJobHandlers()
   const processor = new EmailProcessor(
     emailService as never,
+    handlers,
     logger as unknown as PinoLogger,
     { add: jest.fn() } as never
   )
-  // Job data has been through JSON: dates arrive as strings
-  const job = (name: EmailJobType, data: object) =>
+  const job = (name: string, data: object) =>
     ({ id: '1', name, data, attemptsMade: 0, opts: {} }) as never
 
-  beforeEach(() => jest.clearAllMocks())
-
-  it('sends the lockout email with real Date values', async () => {
-    await processor.process(
-      job(EmailJobType.SEND_ACCOUNT_LOCKED, {
-        to: 'a@example.com',
-        userName: 'Ann',
-        lockedAt: '2026-10-18T10:00:00.000Z',
-        lockedUntil: '2026-10-18T10:30:00.000Z',
-        failedAttempts: 5
-      })
-    )
-
-    expect(emailService.sendAccountLockedEmail).toHaveBeenCalledWith(
-      'a@example.com',
-      'Ann',
-      new Date('2026-10-18T10:00:00.000Z'),
-      new Date('2026-10-18T10:30:00.000Z'),
-      5
-    )
+  it('sends a ready-made message', async () => {
+    const message = { to: 'a@example.com', subject: 'Hi', text: 'Hello' }
+    await processor.process(job(SEND_CUSTOM_EMAIL, message))
+    expect(emailService.sendMail).toHaveBeenCalledWith({ ...message, html: undefined })
   })
 
-  it('sends the unlock email', async () => {
-    await processor.process(
-      job(EmailJobType.SEND_ACCOUNT_UNLOCKED, {
-        to: 'a@example.com',
-        userName: 'Ann',
-        unlockedAt: '2026-10-18T10:30:00.000Z',
-        unlockType: 'automatic',
-        previousAttempts: 5
-      })
-    )
+  it("uses the feature's own handler, and fails a job nobody handles", async () => {
+    const send = jest.fn().mockResolvedValue(undefined)
+    handlers.add('send-greeting', send)
+    await processor.process(job('send-greeting', { to: 'a@example.com' }))
+    expect(send).toHaveBeenCalledWith({ to: 'a@example.com' })
 
-    expect(emailService.sendAccountUnlockedEmail).toHaveBeenCalledWith(
-      'a@example.com',
-      'Ann',
-      new Date('2026-10-18T10:30:00.000Z'),
-      'automatic',
-      5
-    )
-  })
-
-  it('turns the password-changed time back into a Date', async () => {
-    await processor.process(
-      job(EmailJobType.SEND_PASSWORD_CHANGED, {
-        to: 'a@example.com',
-        userName: 'Ann',
-        changeTime: '2026-10-18T09:00:00.000Z'
-      })
-    )
-
-    expect(emailService.sendPasswordChangedEmail.mock.calls[0][2]).toEqual(
-      new Date('2026-10-18T09:00:00.000Z')
+    await expect(processor.process(job('send-other', { to: 'a@example.com' }))).rejects.toThrow(
+      'Unknown email job type: send-other'
     )
   })
 
@@ -79,6 +38,7 @@ describe('EmailProcessor account emails', () => {
     const deadLetter = { add: jest.fn() }
     const withDeadLetter = new EmailProcessor(
       emailService as never,
+      handlers,
       logger as unknown as PinoLogger,
       deadLetter as never
     )
@@ -86,7 +46,7 @@ describe('EmailProcessor account emails', () => {
     it('keeps no live link in the dead-letter copy of a failed email', async () => {
       const failed = {
         id: '7',
-        name: EmailJobType.SEND_PASSWORD_RESET,
+        name: 'send-password-reset',
         queueName: 'email',
         attemptsMade: 5,
         opts: { attempts: 5 },

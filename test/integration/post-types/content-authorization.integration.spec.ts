@@ -8,12 +8,13 @@
 import { Permission } from '@modules/acl/entities/permission.entity'
 import { Role } from '@modules/acl/entities/role.entity'
 import { RolePermission } from '@modules/acl/entities/role-permission.entity'
-import { Action } from '@modules/acl/types/actions.enum'
 import { Subject } from '@modules/acl/types/subjects.enum'
 import { PostContent } from '@modules/post-types/entities/post-content.entity'
 import { PostType } from '@modules/post-types/entities/post-type.entity'
 import { PostTypesModule } from '@modules/post-types/post-types.module'
 import { User } from '@modules/users/entities/user.entity'
+
+import { Action } from '@core/authorization'
 
 import { Actor, createHttpTestApp, HttpTestApp } from '../../helpers/http-test-app'
 import { resetDatabase } from '../../helpers/reset-database'

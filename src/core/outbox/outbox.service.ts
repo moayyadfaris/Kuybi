@@ -3,12 +3,11 @@ import { InjectRepository } from '@nestjs/typeorm'
 import { context, propagation } from '@opentelemetry/api'
 import { EntityManager, Repository } from 'typeorm'
 
-import type { QueueName } from '../queues/jobs/types'
-
 import { OutboxJobOptions, OutboxMessage } from './outbox-message.entity'
 
 export interface OutboxJob<T extends object = Record<string, unknown>> {
-  queue: QueueName
+  /** Name of a queue registered in the worker */
+  queue: string
   /** BullMQ job name */
   name: string
   data: T

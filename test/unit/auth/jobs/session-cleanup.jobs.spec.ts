@@ -2,11 +2,10 @@ import { Job, Queue } from 'bullmq'
 import { PinoLogger } from 'nestjs-pino'
 
 import { AuthJobsScheduler } from '@modules/auth/jobs/auth-jobs.scheduler'
+import { AccountSecurityJobType, SessionCleanupJobType } from '@modules/auth/jobs/auth-queues'
 import { SessionCleanupProcessor } from '@modules/auth/jobs/session-cleanup.processor'
 import { PasswordResetService } from '@modules/auth/services/password-reset.service'
 import { SessionsService } from '@modules/auth/services/sessions.service'
-
-import { AccountSecurityJobType, SessionCleanupJobType } from '@core/queues/jobs/types'
 
 describe('auth cleanup jobs', () => {
   it('schedules the expired password-reset token cleanup daily', async () => {

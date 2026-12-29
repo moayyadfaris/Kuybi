@@ -1,17 +1,17 @@
 import { createBullBoard } from '@bull-board/api'
 import { BullMQAdapter } from '@bull-board/api/bullMQAdapter'
 import { ExpressAdapter } from '@bull-board/express'
+import { envFile } from '@shared/utils/environment'
 import { Queue } from 'bullmq'
 import { config as loadEnv } from 'dotenv'
 import express from 'express'
 import basicAuth from 'express-basic-auth'
 
-import { QueueName } from '@core/queues/jobs/types'
-
 import { dashboardHealth, dashboardSettings, startupLines } from './dashboard-settings'
+import { QUEUE_NAMES } from './queues'
 
 // No ConfigModule here to read .env; variables already set win over the file
-loadEnv()
+loadEnv({ path: envFile() })
 
 /**
  * Bull Board Dashboard
@@ -36,16 +36,9 @@ async function bootstrap() {
   const connection = settings.redis
 
   // Create queue instances for monitoring
-  const queues = [
-    new Queue(QueueName.SESSION_CLEANUP, { connection }),
-    new Queue(QueueName.EMAIL, { connection }),
-    new Queue(QueueName.ATTACHMENT_PROCESSING, { connection }),
-    new Queue(QueueName.VERSION_CLEANUP, { connection }),
-    new Queue(QueueName.CONTENT_PUBLISHING, { connection }),
-    new Queue(QueueName.AUDIT_RETENTION, { connection }),
-    new Queue(QueueName.ACCOUNT_SECURITY, { connection }),
-    new Queue(QueueName.DEAD_LETTER, { connection })
-  ]
+  const queues = QUEUE_NAMES.map(
+    name => new Queue(name, { connection, prefix: settings.queuePrefix })
+  )
 
   // Create Bull Board
   const serverAdapter = new ExpressAdapter()

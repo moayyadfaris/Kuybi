@@ -2,9 +2,9 @@ import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@
 import { Request } from 'express'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
+import { AccessDeniedEvent } from '@core/authorization'
 import { EventBus } from '@core/events'
 
-import { AccessDeniedEvent } from '../events/access-denied.event'
 import { AclPrincipal } from '../types/acl-principal'
 
 /**

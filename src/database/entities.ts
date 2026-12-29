@@ -21,12 +21,10 @@ import { Story, StoryVersion } from '@modules/stories/entities'
 import { Tag } from '@modules/tags/entities'
 import { EmailVerification, User } from '@modules/users/entities'
 
-import { IdempotencyKey } from '@core/idempotency/idempotency-key.entity'
-import { OutboxMessage } from '@core/outbox/outbox-message.entity'
+import { BASE_ENTITIES } from '@core/database/base-entities'
 
 export const ENTITIES = [
-  OutboxMessage,
-  IdempotencyKey,
+  ...BASE_ENTITIES,
   Country,
   User,
   EmailVerification,

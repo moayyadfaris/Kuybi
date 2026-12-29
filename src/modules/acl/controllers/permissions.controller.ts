@@ -17,13 +17,13 @@ import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@ne
 import { Request } from 'express'
 
 import { JwtAuthGuard } from '@core/auth'
+import { Action } from '@core/authorization'
 
 import { CreatePermissionDto } from '../dto/create-permission.dto'
 import { UpdatePermissionDto } from '../dto/update-permission.dto'
 import { SuperAdminGuard } from '../guards/super-admin.guard'
 import { PermissionsService } from '../services/permissions.service'
 import { AclPrincipal } from '../types/acl-principal'
-import { Action } from '../types/actions.enum'
 import { Subject } from '../types/subjects.enum'
 
 @ApiTags('Permissions')

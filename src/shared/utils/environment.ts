@@ -1,3 +1,9 @@
+/**
+ * The settings file: .env, or the one ENV_FILE names, so that two applications can run
+ * from one clone. Variables already set win over the file.
+ */
+export const envFile = () => process.env.ENV_FILE || '.env'
+
 /** The NODE_ENV values the app accepts; anything else fails config validation at boot. */
 export const ENVIRONMENTS = ['development', 'test', 'staging', 'production'] as const
 

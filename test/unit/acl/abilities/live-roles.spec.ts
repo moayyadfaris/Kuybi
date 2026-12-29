@@ -6,9 +6,10 @@
 import { AbilityFactory } from '@modules/acl/abilities/ability.factory'
 import { Role } from '@modules/acl/entities/role.entity'
 import { UserRole } from '@modules/acl/entities/user-role.entity'
-import { Action } from '@modules/acl/types/actions.enum'
 import { Subject } from '@modules/acl/types/subjects.enum'
 import { User } from '@modules/users/entities/user.entity'
+
+import { Action } from '@core/authorization'
 
 const role = (name: string, priority: number, extra: Partial<Role> = {}) =>
   ({ id: priority, name, priority, isActive: true, rolePermissions: [], ...extra }) as Role

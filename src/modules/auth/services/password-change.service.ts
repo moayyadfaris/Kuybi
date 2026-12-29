@@ -6,12 +6,11 @@ import {
   UnauthorizedException
 } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
-import { EmailQueueService } from '@infrastructure/email'
 import { ErrorCode } from '@shared/errors'
 import { errorMessage } from '@shared/utils/error.util'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 
-import { UserRepository, UsersService } from '@modules/users'
+import { AccountEmails, UserRepository, UsersService } from '@modules/users'
 import { User } from '@modules/users/entities'
 
 import { PasswordHasher } from '@core/security'
@@ -39,7 +38,7 @@ export class PasswordChangeService {
     private readonly sessionsService: SessionsService,
     private readonly passwordHistoryRepository: PasswordHistoryRepository,
     private readonly passwordPolicy: PasswordPolicyService,
-    private readonly emailQueueService: EmailQueueService,
+    private readonly accountEmails: AccountEmails,
     private readonly sentryService: SentryService,
     private readonly userRepository: UserRepository
   ) {}
@@ -165,7 +164,7 @@ export class PasswordChangeService {
   /** Queued, not sent inline; a failure is reported but does not undo the change */
   private async notifyOwner(user: User, context: SessionContext): Promise<void> {
     try {
-      await this.emailQueueService.sendPasswordChangedEmail({
+      await this.accountEmails.sendPasswordChangedEmail({
         to: user.email,
         firstName: user.name,
         resetTime: new Date().toISOString(),

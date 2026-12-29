@@ -3,11 +3,12 @@
  * its permissions at once, and role and permission changes are audited.
  */
 import { Permission } from '@modules/acl/entities/permission.entity'
-import { Action } from '@modules/acl/types/actions.enum'
 import { Subject } from '@modules/acl/types/subjects.enum'
 import { AuditModule } from '@modules/audit/audit.module'
 import { AuditLog } from '@modules/audit/entities/audit-log.entity'
 import { TagsModule } from '@modules/tags/tags.module'
+
+import { Action } from '@core/authorization'
 
 import { Actor, createHttpTestApp, HttpTestApp } from '../../helpers/http-test-app'
 import { resetDatabase } from '../../helpers/reset-database'

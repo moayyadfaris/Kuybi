@@ -1,9 +1,9 @@
 import { readFileSync } from 'fs'
 import type { DataSourceOptions } from 'typeorm'
 
-import { ENTITIES } from './entities'
-
 type PostgresConnectionOptions = Extract<DataSourceOptions, { type: 'postgres' }>
+
+type EntityClass = new () => object
 
 /** The `database` block of the app configuration */
 export interface DatabaseConfig {
@@ -50,18 +50,20 @@ const DEFAULT_CONNECT_TIMEOUT_MS = 30_000
  */
 export function postgresOptions(
   database: DatabaseConfig,
+  /** `name` identifies the connections in pg_stat_activity */
+  { name, entities }: { name: string; entities: EntityClass[] },
   purpose: 'app' | 'migrations' = 'app'
 ): PostgresConnectionOptions {
   const pool = database.pool
   const session =
     purpose === 'migrations'
       ? {
-          application_name: 'kuybi-migrations',
+          application_name: `${name}-migrations`,
           statement_timeout: 0,
           lock_timeout: database.migrationLockTimeoutMs ?? 10_000
         }
       : {
-          application_name: 'kuybi',
+          application_name: name,
           statement_timeout: database.statementTimeoutMs ?? 60_000,
           idle_in_transaction_session_timeout: database.idleInTransactionTimeoutMs ?? 60_000
         }
@@ -73,7 +75,7 @@ export function postgresOptions(
     username: database.username,
     password: database.password,
     database: database.name,
-    entities: ENTITIES,
+    entities,
     synchronize: false,
     logging: database.logging,
     ssl: database.ssl?.enabled

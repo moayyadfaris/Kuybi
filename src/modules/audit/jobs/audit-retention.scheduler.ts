@@ -3,8 +3,7 @@ import { Injectable, OnModuleInit } from '@nestjs/common'
 import { ConfigService } from '@nestjs/config'
 import { Queue } from 'bullmq'
 
-import { AuditRetentionJobType, QueueName } from '@core/queues/jobs/types'
-
+import { AuditQueueName, AuditRetentionJobType } from './audit-queues'
 import { PurgeExpiredJobData } from './audit-retention.processor'
 
 /**
@@ -14,7 +13,7 @@ import { PurgeExpiredJobData } from './audit-retention.processor'
 @Injectable()
 export class AuditRetentionScheduler implements OnModuleInit {
   constructor(
-    @InjectQueue(QueueName.AUDIT_RETENTION)
+    @InjectQueue(AuditQueueName.AUDIT_RETENTION)
     private readonly queue: Queue,
     private readonly configService: ConfigService
   ) {}

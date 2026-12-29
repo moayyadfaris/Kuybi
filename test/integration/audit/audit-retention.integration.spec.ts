@@ -8,9 +8,8 @@ import { PinoLogger } from 'nestjs-pino'
 import { AuditModule } from '@modules/audit/audit.module'
 import { AuditLogRepository } from '@modules/audit/database/audit-log.repository'
 import { AuditAction, AuditLog, AuditSeverity } from '@modules/audit/entities/audit-log.entity'
+import { AuditRetentionJobType } from '@modules/audit/jobs/audit-queues'
 import { AuditRetentionProcessor } from '@modules/audit/jobs/audit-retention.processor'
-
-import { AuditRetentionJobType } from '@core/queues/jobs/types'
 
 import { createHttpTestApp, HttpTestApp } from '../../helpers/http-test-app'
 import { resetDatabase } from '../../helpers/reset-database'

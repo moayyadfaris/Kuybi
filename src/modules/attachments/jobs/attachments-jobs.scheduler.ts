@@ -2,7 +2,7 @@ import { InjectQueue } from '@nestjs/bullmq'
 import { Injectable, OnModuleInit } from '@nestjs/common'
 import { Queue } from 'bullmq'
 
-import { AttachmentJobType, QueueName } from '@core/queues/jobs/types'
+import { AttachmentJobType, AttachmentQueueName } from './attachments-queues'
 
 /**
  * The attachments module's recurring jobs (worker process only; upserted by id, so the
@@ -12,7 +12,7 @@ import { AttachmentJobType, QueueName } from '@core/queues/jobs/types'
 @Injectable()
 export class AttachmentsJobsScheduler implements OnModuleInit {
   constructor(
-    @InjectQueue(QueueName.ATTACHMENT_PROCESSING)
+    @InjectQueue(AttachmentQueueName.ATTACHMENT_PROCESSING)
     private readonly queue: Queue
   ) {}
 

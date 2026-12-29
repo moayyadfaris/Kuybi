@@ -1,15 +1,13 @@
 import { ExecutionContext, ForbiddenException, UnauthorizedException } from '@nestjs/common'
 import { Reflector } from '@nestjs/core'
 
-import { CheckAbility } from '@modules/acl/abilities/ability.decorator'
 import { AbilityFactory } from '@modules/acl/abilities/ability.factory'
-import { AbilityGuard } from '@modules/acl/abilities/ability.guard'
 import { Permission } from '@modules/acl/entities/permission.entity'
 import { Role } from '@modules/acl/entities/role.entity'
-import { AccessDeniedEvent } from '@modules/acl/events/access-denied.event'
-import { Action } from '@modules/acl/types/actions.enum'
 import { Subject } from '@modules/acl/types/subjects.enum'
 import { User } from '@modules/users/entities/user.entity'
+
+import { AbilityGuard, AccessDeniedEvent, Action, CheckAbility } from '@core/authorization'
 
 class Routes {
   @CheckAbility({ action: Action.Read, subject: Subject.Story })

@@ -1,4 +1,4 @@
-import { DatabaseConfig, postgresOptions } from '@app/database/postgres-options'
+import { DatabaseConfig, postgresOptions } from '@core/database/postgres-options'
 
 describe('postgresOptions', () => {
   const base: DatabaseConfig = {
@@ -10,17 +10,19 @@ describe('postgresOptions', () => {
     logging: false
   }
 
+  const app = { name: 'orders', entities: [] }
+
   it('connects without TLS unless asked', () => {
-    expect(postgresOptions(base).ssl).toBe(false)
+    expect(postgresOptions(base, app).ssl).toBe(false)
   })
 
   it('verifies the server certificate when TLS is on', () => {
-    expect(postgresOptions({ ...base, ssl: { enabled: true } }).ssl).toEqual({
+    expect(postgresOptions({ ...base, ssl: { enabled: true } }, app).ssl).toEqual({
       rejectUnauthorized: true
     })
   })
 
   it('always bounds how long connecting may take', () => {
-    expect(postgresOptions(base).extra).toMatchObject({ connectionTimeoutMillis: 30_000 })
+    expect(postgresOptions(base, app).extra).toMatchObject({ connectionTimeoutMillis: 30_000 })
   })
 })

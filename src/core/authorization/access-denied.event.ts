@@ -3,12 +3,11 @@ import type { Request } from 'express'
 
 import { DomainEvent } from '@core/events'
 
-import type { AclPrincipal } from '../types/acl-principal'
+import type { Principal } from './ability'
 
 /**
  * A guard refused a signed-in user for missing permissions (AbilityGuard, SuperAdminGuard,
- * RoleHierarchyGuard). acl cannot depend on the audit module, so it publishes this event
- * and the audit module records it.
+ * RoleHierarchyGuard). The base records nothing itself: Kuybi's audit module listens.
  */
 export class AccessDeniedEvent extends DomainEvent {
   static readonly eventName = 'acl.access.denied'
@@ -28,7 +27,7 @@ export class AccessDeniedEvent extends DomainEvent {
     super()
   }
 
-  static fromRequest(req: Request, actor: AclPrincipal, required: string): AccessDeniedEvent {
+  static fromRequest(req: Request, actor: Principal, required: string): AccessDeniedEvent {
     const header = (name: string) => req.headers?.[name] as string | undefined
     return new AccessDeniedEvent({ id: actor.id, email: actor.email }, required, {
       method: req.method,
