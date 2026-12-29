@@ -5,6 +5,7 @@
  * sign-out reaches the service, and neither touches the other's jobs or database.
  *
  * Usage: npm run build && npm run build:service && npm run check:editions
+ *    or: npm run check:editions -- --service ../orders   (a built project of create:service)
  * Needs PostgreSQL and Redis (TEST_DB_*, TEST_REDIS_*). It creates two databases, removes
  * them at the end, and refuses to start unless Redis databases 12 and 13 are empty.
  */
@@ -14,13 +15,18 @@ const fs = require('node:fs')
 const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
+const { parseArgs } = require('node:util')
 const Redis = require('ioredis')
 const { Client } = require('pg')
 
 const env = process.env
 const ROOT = path.resolve(__dirname, '..')
 const KUYBI = path.join(ROOT, 'dist')
-const SERVICE = path.join(ROOT, 'dist-service/service')
+const { service: project } = parseArgs({ options: { service: { type: 'string' } } }).values
+const PROJECT = project && path.resolve(env.INIT_CWD ?? '.', project)
+const SERVICE = PROJECT ? path.join(PROJECT, 'dist') : path.join(ROOT, 'dist-service/service')
+/** Also what its keys on the shared Redis start with */
+const NAME = PROJECT ? require(path.join(PROJECT, 'package.json')).name : 'kuybi-service'
 const REDIS_DB = 12
 const REDIS_QUEUE_DB = 13
 const PASSWORD = 'Str0ng!Passw0rd#9$'
@@ -106,6 +112,8 @@ const settings = values => ({
   REDIS_DB: String(REDIS_DB),
   REDIS_QUEUE_DB: String(REDIS_QUEUE_DB),
   OBSERVABILITY_TRACING_ENABLED: 'false',
+  // This check asks again until something is done, more often on a slow machine
+  THROTTLE_LIMIT: '10000',
   ...values
 })
 
@@ -226,17 +234,17 @@ async function check(admin, redis, cache, mail) {
 
   const keys = await redis.keys('*')
   const queue = (prefix, name) => keys.some(key => key.startsWith(`${prefix}:${name}:`))
-  assert(queue('bull-kuybi-service', 'notes-queue') && queue('bull', 'email-queue'))
-  assert(!queue('bull', 'notes-queue') && !queue('bull-kuybi-service', 'email-queue'))
+  assert(queue(`bull-${NAME}`, 'notes-queue') && queue('bull', 'email-queue'))
+  assert(!queue('bull', 'notes-queue') && !queue(`bull-${NAME}`, 'email-queue'))
   const cached = await cache.keys('*')
   const owned = (app, what) => cached.some(key => key.startsWith(`${app}:${what}`))
-  assert(owned('kuybi', 'session:') && owned('kuybi-service', 'note:'))
-  assert(owned('kuybi', 'throttle:') && owned('kuybi-service', 'throttle:'))
+  assert(owned('kuybi', 'session:') && owned(NAME, 'note:'))
+  assert(owned('kuybi', 'throttle:') && owned(NAME, 'throttle:'))
   assert.deepEqual(
-    cached.filter(key => !/^kuybi(-service)?:/.test(key)),
+    cached.filter(key => !['kuybi', NAME].includes(key.split(':')[0])),
     []
   )
-  assert(!owned('kuybi', 'note:') && !owned('kuybi-service', 'session:'))
+  assert(!owned('kuybi', 'note:') && !owned(NAME, 'session:'))
   ok('each keeps its jobs, cache and rate limits to itself on the shared Redis')
 
   const serviceDb = new Client({ ...pg, database: databases.service })

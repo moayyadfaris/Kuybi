@@ -37,6 +37,8 @@
     "typecheck:fields": "node scripts/check-property-init.js",
     "openapi:export": "nest build && node dist/openapi/export-openapi.js",
     "keys:generate": "node scripts/generate-signing-key.js",
+    "create:service": "node scripts/create-service.js",
+    "update:service": "node scripts/update-service.js",
     "check:editions": "node scripts/check-editions.js",
     "check:module-graph": "node scripts/check-module-graph.js",
     "test": "npm run test:unit",

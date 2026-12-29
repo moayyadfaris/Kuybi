@@ -137,6 +137,63 @@ jobs:
       - name: Coverage gate
         run: npm run coverage:check
 
+  created-service:
+    name: A project made by create:service works on its own
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Create a project outside the repository
+        run: npm run create:service -- call-center --out "$RUNNER_TEMP/call-center"
+
+      # The steps of the project's own CI workflow
+      - name: Install, check, build and test it
+        working-directory: ${{ runner.temp }}/call-center
+        run: |
+          npm ci
+          npm run lint:check
+          npm run typecheck
+          npm run build
+          cp .env.test.example .env.test
+          npm test -- --forceExit
+
+      - name: Kuybi and the created service work together
+        env:
+          TEST_DB_NAME: postgres
+        run: |
+          npm run build
+          npm run check:editions -- --service "$RUNNER_TEMP/call-center"
+
+      - name: An update without changes changes nothing
+        run: |
+          cd "$RUNNER_TEMP/call-center"
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -qm "Start"
+          cd "$GITHUB_WORKSPACE"
+          npm run update:service -- "$RUNNER_TEMP/call-center" | tee /dev/stderr | grep -q "Nothing to update"
+          test -z "$(git -C "$RUNNER_TEMP/call-center" status --porcelain)"
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest

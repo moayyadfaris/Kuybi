@@ -23,6 +23,9 @@ deleted would drift from Kuybi, and a separate package would need its own releas
 - A service trusts Kuybi's sign-in ([0013](0013-shared-sign-in.md)) through
   `src/core/service-auth`. What a role may do in a service is written in that service's code;
   Kuybi decides only who has the role. An unlisted role may do nothing.
+- `npm run create:service` writes a separate project from the base and `src/service`. The
+  project keeps the base in its own folders and records their checksums in `kuybi.json`, so
+  `npm run update:service` can replace the files that were not edited there.
 - `APP_NAMESPACE` keeps the cache, rate limits and queues of applications apart when they
   share a Redis server. Kuybi keeps its old names while it is not set.
 
@@ -33,6 +36,7 @@ deleted would drift from Kuybi, and a separate package would need its own releas
   migration in each edition.
 - Services know a user's id, email and roles from the token, nothing else. Anything more
   has to be asked from Kuybi.
+- A service that edits its copy of the base has to merge later changes to those files by hand.
 - Kuybi's build also contains Kuybi Service (`dist/service`). It is not started from there
   unless asked to.
 
@@ -42,5 +46,7 @@ deleted would drift from Kuybi, and a separate package would need its own releas
   edition can import the other.
 - `npm run build:service` compiles Kuybi Service with only the files it imports.
 - `npm run check:editions` (CI) runs both built editions with their workers and one sign-in.
-- `test/integration/service/two-editions.integration.spec.ts` fails if the service's
-  migrations do not match its entities.
+- `test/service/notes.integration.spec.ts` fails if the service's migrations do not match its
+  entities.
+- CI creates a project outside the repository, runs its own checks and tests, and runs it
+  next to Kuybi.

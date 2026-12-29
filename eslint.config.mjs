@@ -8,7 +8,7 @@ import unusedImports from 'eslint-plugin-unused-imports'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-import { readdirSync } from 'node:fs'
+import { existsSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
 /** Shared: a later block's no-restricted-syntax replaces earlier ones instead of merging */
@@ -52,10 +52,14 @@ const SELF_WRAPPED_RESPONSE = {
   message: 'Return the payload only: TransformInterceptor adds { success, data } to every response.'
 }
 
-const foldersIn = path =>
-  readdirSync(join(import.meta.dirname, path), { withFileTypes: true })
+/** Empty if there is none: a project made by create:service uses this file unchanged */
+const foldersIn = path => {
+  const folder = join(import.meta.dirname, path)
+  if (!existsSync(folder)) return []
+  return readdirSync(folder, { withFileTypes: true })
     .filter(entry => entry.isDirectory())
     .map(entry => entry.name)
+}
 
 const MODULES = foldersIn('src/modules')
 const SERVICE_MODULES = foldersIn('src/service/modules')
@@ -87,7 +91,8 @@ const BCRYPT_IMPORT = {
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'coverage/**', 'node_modules/**', 'eslint.config.mjs']
+    // templates belong to the projects made from them, which lint them
+    ignores: ['dist/**', 'templates/**', 'coverage/**', 'node_modules/**', 'eslint.config.mjs']
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommended,

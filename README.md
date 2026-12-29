@@ -22,6 +22,7 @@ observability.
 ## Contents
 
 - [Features](#features)
+- [Choose an edition](#choose-an-edition)
 - [Quick start](#quick-start)
 - [Configuration](#configuration)
 - [Project structure](#project-structure)
@@ -52,6 +53,21 @@ observability.
 | **Email**           | Verification, password reset and notification emails from Handlebars templates                                                                                                         |
 | **Observability**   | Structured Pino logs with request IDs, OpenTelemetry tracing, Prometheus metrics, Sentry error tracking, liveness/readiness health checks                                              |
 | **Operations**      | Graceful shutdown for the API and worker, production Docker image, PM2 config                                                                                                          |
+
+---
+
+## Choose an edition
+
+| I want to build                      | Use                     | Do this                                                                     |
+| ------------------------------------ | ----------------------- | --------------------------------------------------------------------------- |
+| One backend, with or without content | Kuybi                   | Follow the [quick start](#quick-start)                                      |
+| A microservice                       | Kuybi Service           | Clone this repository, then `npm ci` and `npm run create:service -- orders` |
+| Several services with one sign-in    | Kuybi and Kuybi Service | Run one Kuybi, and create a project for each service                        |
+
+`create:service` writes a separate project next to your clone. It has the same foundations
+and nothing of Kuybi's features, and it accepts the sign-in of your Kuybi. Later fixes arrive
+with `npm run update:service -- ../orders`. Read
+[how to build a service](./src/service/README.md).
 
 ---
 

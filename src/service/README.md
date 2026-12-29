@@ -5,7 +5,46 @@ database, cache, queues, outbox, idempotency, health, logs, metrics, tracing), n
 its own, and no Kuybi features. People sign in to Kuybi; the service recognizes them by the
 access token. `modules/notes` is an example to copy and then delete.
 
-## Run it next to Kuybi
+## Make a project of your own from it
+
+```bash
+npm ci
+npm run create:service -- orders                                # writes ../orders
+npm run create:service -- orders --out ~/work/orders --port 4061
+```
+
+The new project has its own packages, tests, Dockerfile, CI workflow and Git history, and
+its own README with the next steps. Its name is also the name of its database, cache and
+queues, so give every service a different one.
+
+It is a copy, so it does not follow Kuybi by itself. To bring later fixes of the base into
+it, commit your work there and run this in an up-to-date Kuybi:
+
+```bash
+git pull && npm ci
+npm run update:service -- ../orders
+```
+
+This replaces base files that you have not edited. It lists the ones you have, together with
+changed packages and tables, and leaves those to you. Nothing is committed for you.
+
+### If your service is a copy of Kuybi with modules removed
+
+Such a copy cannot be updated with this command. Move one service at a time:
+
+1. Update the Kuybi that holds the users, and turn on
+   [shared sign-in](../../docs/adr/0013-shared-sign-in.md). Services that ask it about each
+   token keep working.
+2. Create a project for the service, and move its modules, tables and permissions into it.
+   Rows that pointed to its own `users` table must hold the ids of the users in Kuybi.
+3. To keep its database, try this on a copy of it first. The project's first migration
+   creates `outbox_messages`, `idempotency_keys` and `notes`: remove the example, and remove
+   from the migration what the database already has. Then `npm run migration:generate` shows
+   what still differs. Read what it wrote before you run it.
+4. Use `@RequireLiveSession()` only on routes that cannot wait for a token to expire, and
+   remove `JWT_SECRET` from the service.
+
+## Try it inside this repository
 
 1. Turn on [shared sign-in](../../docs/adr/0013-shared-sign-in.md) in Kuybi:
    `npm run keys:generate`, then set `JWT_KEYS_FILE` and `JWT_ACTIVE_KEY` in `.env` to what
