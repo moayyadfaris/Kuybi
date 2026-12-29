@@ -7,7 +7,7 @@ authentication with sessions, role-based access control, user-defined content ty
 stories with versioning, media uploads, audit logging, background jobs and built-in
 observability.
 
-🌐 **Project page:** [moayyadfaris.com/open-source/kuybi](https://moayyadfaris.com/open-source/kuybi)
+🌐 **Website and documentation:** [kuybi.dev](https://kuybi.dev)
 
 [![CI](https://github.com/moayyadfaris/Kuybi/actions/workflows/ci.yml/badge.svg)](https://github.com/moayyadfaris/Kuybi/actions/workflows/ci.yml)
 [![Node.js](https://img.shields.io/badge/Node.js-24_LTS-339933.svg)](https://nodejs.org/)
@@ -297,7 +297,8 @@ releases contain full author records.
 
 ## Documentation
 
-More in [`docs/`](./docs):
+Guides, concepts and the API reference are at [kuybi.dev/docs](https://kuybi.dev/docs).
+Notes for people working on Kuybi itself are in [`docs/`](./docs):
 
 - **API:** [Endpoints](./docs/API_ENDPOINTS.md) · [Reference](./docs/API_REFERENCE.md) ·
   [Super admin access](./docs/SUPER_ADMIN_ACCESS.md)
@@ -322,7 +323,7 @@ attribution.
 
 ## Contact
 
-- **Project page:** [moayyadfaris.com/open-source/kuybi](https://moayyadfaris.com/open-source/kuybi)
+- **Website:** [kuybi.dev](https://kuybi.dev)
 - **Email:** [moayyadzf@gmail.com](mailto:moayyadzf@gmail.com)
 - **Issues:** [GitHub Issues](https://github.com/moayyadfaris/Kuybi/issues)
 
