@@ -334,6 +334,8 @@ export class StoryVersionRepository extends BaseRepository<StoryVersion> {
       [version.storyId]
     )
     version.versionNumber = (max ?? 0) + 1
-    return manager.save(version)
+    const { id } = await manager.save(version)
+    // Read back with its author, like every other read: responses name who wrote a version
+    return manager.findOneOrFail(StoryVersion, { where: { id }, relations: { author: true } })
   }
 }

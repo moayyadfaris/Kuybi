@@ -202,6 +202,7 @@ export class StoryVersionService {
 
     this.logger.info({ storyId, versionId: version.id, tag }, 'Version tagged successfully')
 
-    return updated
+    // With its author, which the update does not load
+    return this.getVersion(storyId, versionNumber)
   }
 }

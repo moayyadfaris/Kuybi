@@ -195,6 +195,41 @@ describe('Story versions', () => {
     expect((await versions()).filter(v => v.title === 'Original title')).toHaveLength(1)
   })
 
+  it('names the author in the answer to every write, as in reads', async () => {
+    const authorOf = (res: request.Response) => res.body.data.createdBy
+    const saved = await snapshot()
+    const read = await http().get(`${base()}/1`).set(auth()).expect(200)
+    expect(authorOf(read)).toMatchObject({ id: userId, email: 'versions@test.com' })
+    expect(authorOf(saved)).toEqual(authorOf(read))
+
+    const branch = await http()
+      .post(`${base()}/branch`)
+      .set(auth())
+      .send({ branchName: 'feature', fromVersionNumber: 1 })
+      .expect(201)
+    const merge = await http()
+      .post(`${base()}/merge`)
+      .set(auth())
+      .send({
+        fromBranch: 'feature',
+        fromVersionNumber: branch.body.data.versionNumber,
+        targetBranch: 'main',
+        commitMessage: 'merge feature'
+      })
+      .expect(200)
+    const tag = await http().post(`${base()}/1/tag`).set(auth()).send({ tag: 'v1.0' }).expect(200)
+    const rollback = await http()
+      .post(`${base()}/rollback`)
+      .set(auth())
+      .send({ versionNumber: 1, commitMessage: 'undo' })
+      .expect(200)
+
+    const authors = { branch, merge, tag, rollback }
+    for (const [write, res] of Object.entries(authors)) {
+      expect({ write, author: authorOf(res) }).toEqual({ write, author: authorOf(read) })
+    }
+  })
+
   it('compares two versions field by field', async () => {
     await snapshot()
     await rename('Changed')
