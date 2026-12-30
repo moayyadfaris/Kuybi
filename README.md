@@ -1,351 +1,268 @@
+<div align="center">
+
 # 🦊 Kuybi
 
-> _"Within you is the power of the Nine-Tails"_: inspired by Naruto's Kurama (Kuybi)
+**The NestJS backend you would build yourself, if you had the time.**
 
-**Kuybi** is an open-source NestJS backend for content-driven products. It provides
-authentication with sessions, role-based access control, user-defined content types,
-stories with versioning, media uploads, audit logging, background jobs and built-in
-observability.
-
-🌐 **Website and documentation:** [kuybi.dev](https://kuybi.dev)
+Accounts, permissions, content, files, jobs and an audit log, already working together.<br>
+Run it as one application, or as the sign-in for a group of microservices.
 
 [![CI](https://github.com/moayyadfaris/Kuybi/actions/workflows/ci.yml/badge.svg)](https://github.com/moayyadfaris/Kuybi/actions/workflows/ci.yml)
-[![Node.js](https://img.shields.io/badge/Node.js-24_LTS-339933.svg)](https://nodejs.org/)
-[![NestJS](https://img.shields.io/badge/NestJS-12-E0234E.svg)](https://nestjs.com/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6.svg)](https://www.typescriptlang.org/)
-[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1.svg)](https://www.postgresql.org/)
-[![Redis](https://img.shields.io/badge/Redis-7-DC382D.svg)](https://redis.io/)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](./LICENSE)
+[![Release](https://img.shields.io/github/v/release/moayyadfaris/Kuybi?color=E0234E)](https://github.com/moayyadfaris/Kuybi/releases)
+[![Node.js 24](https://img.shields.io/badge/Node.js-24-339933)](https://nodejs.org/)
+[![NestJS 12](https://img.shields.io/badge/NestJS-12-E0234E)](https://nestjs.com/)
+[![TypeScript 6](https://img.shields.io/badge/TypeScript-6-3178C6)](https://www.typescriptlang.org/)
+[![License](https://img.shields.io/badge/License-Apache_2.0-blue)](./LICENSE)
+
+[**Documentation**](https://kuybi.dev/docs) ·
+[Quick start](#quick-start) ·
+[Microservices](#from-one-backend-to-many-services) ·
+[Performance](#performance) ·
+[Changelog](./CHANGELOG.md)
+
+</div>
 
 ---
 
-## Contents
+Most backends start with the same months of work: sign-in, roles, uploads, emails, retries,
+logs. Kuybi is that work, finished and tested, in a codebase you own. Clone it, run it, and add
+your own modules next to the ones that are there.
 
-- [Features](#features)
-- [Choose an edition](#choose-an-edition)
-- [Quick start](#quick-start)
-- [Configuration](#configuration)
-- [Project structure](#project-structure)
-- [Testing and CI](#testing-and-ci)
-- [Deployment](#deployment)
-- [Observability](#observability)
-- [Security](#security)
-- [Upgrading](#upgrading)
-- [Documentation](#documentation)
-- [License](#license)
-- [Contact](#contact)
+```mermaid
+flowchart LR
+  apps([Web and mobile apps]) --> api[Kuybi API<br/>one or more copies]
+  services([Your services]) -- sign-in --> api
+  api --> pg[(PostgreSQL<br/>data and saved jobs)]
+  api --> redis[(Redis<br/>cache and queues)]
+  api --> s3[(S3<br/>files)]
+  pg --> worker[Kuybi worker<br/>one or more copies]
+  redis --> worker
+  worker --> mail([Email])
+  worker --> images([Thumbnails])
+```
 
----
+## Why Kuybi
 
-## Features
-
-| Area                | What you get                                                                                                                                                                           |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Authentication**  | JWT access tokens with opaque, hashed refresh tokens; multi-device sessions; logout and token revocation; forced password change; account lockout                                      |
-| **Access control**  | Roles and permissions (CASL), including ownership rules ("update own story") and time-limited role assignments                                                                         |
-| **Dynamic content** | Define post types and their fields (28 field types, from text and currency to repeaters and relations) and validate content against them                                               |
-| **Stories**         | Stories with categories, tags, media, publishing workflow and full version history                                                                                                     |
-| **Public web API**  | Unauthenticated, rate-limited read API (`/api/web/v1`) that returns allowlisted fields only                                                                                            |
-| **Media**           | Direct-to-S3 uploads (presigned POST, verified on completion; bytes never pass through the API) or uploads through the API; content-verified file types, EXIF stripping and thumbnails |
-| **Audit**           | Searchable audit trail of user and admin actions                                                                                                                                       |
-| **Background jobs** | BullMQ queues processed by a separate worker, fed by a transactional outbox (jobs commit with the data that causes them); dead-letter queue and Bull Board dashboard                   |
-| **Safe retries**    | Create endpoints (stories, uploads, content) accept an `Idempotency-Key` header: a retry with the same key returns the original result instead of creating a duplicate                 |
-| **Email**           | Verification, password reset and notification emails from Handlebars templates                                                                                                         |
-| **Observability**   | Structured Pino logs with request IDs, OpenTelemetry tracing, Prometheus metrics, Sentry error tracking, liveness/readiness health checks                                              |
-| **Operations**      | Graceful shutdown for the API and worker, production Docker image, PM2 config                                                                                                          |
-
----
-
-## Choose an edition
-
-| I want to build                      | Use                     | Do this                                                                     |
-| ------------------------------------ | ----------------------- | --------------------------------------------------------------------------- |
-| One backend, with or without content | Kuybi                   | Follow the [quick start](#quick-start)                                      |
-| A microservice                       | Kuybi Service           | Clone this repository, then `npm ci` and `npm run create:service -- orders` |
-| Several services with one sign-in    | Kuybi and Kuybi Service | Run one Kuybi, and create a project for each service                        |
-
-`create:service` writes a separate project next to your clone. It has the same foundations
-and nothing of Kuybi's features, and it accepts the sign-in of your Kuybi. Later fixes arrive
-with `npm run update:service -- ../orders`. Read
-[how to build a service](./src/service/README.md).
-
----
+- **Access ends when you end it.** Every token belongs to a session in the database. Sign
+  someone out or reset their password, and Kuybi refuses their next request.
+- **Permissions reach single records.** "Edit your own stories" is a rule, not an `if`. Lists
+  are filtered by the same rules, so a hidden draft never shows up in a page of results.
+- **Jobs follow your data.** Emails and image processing are saved in the same transaction as the
+  change that causes them. If the change fails there is no job, and if Redis is down the job is kept
+  and tried again.
+- **Retries are safe.** Send an `Idempotency-Key` when you create something, and a repeated
+  request returns the first result instead of a second copy.
+- **It refuses to start when it is not safe.** In production, a missing or weak secret stops the
+  start with a clear message.
 
 ## Quick start
 
-**Prerequisites:** [Node.js 24](https://nodejs.org/) (the repo pins it in `.nvmrc`) and
-[Docker](https://www.docker.com/) for the local PostgreSQL and Redis.
+You need [Node.js 24](https://nodejs.org/) and [Docker](https://www.docker.com/).
 
 ```bash
-git clone https://github.com/moayyadfaris/Kuybi.git
-cd Kuybi
-
-nvm use                     # Node 24 from .nvmrc
+git clone https://github.com/moayyadfaris/Kuybi.git && cd Kuybi
 npm ci
-
-cp .env.example .env        # defaults work with the local docker compose services
-docker compose up -d        # PostgreSQL 16 + Redis 7
+cp .env.example .env            # the defaults work with the containers below
+docker compose up -d            # PostgreSQL 16 and Redis 7
 
 npm run migration:run
-npm run db:seed:acl         # roles and permissions - must run before users
+npm run db:seed:acl             # roles and permissions; must run before the users
 npm run db:seed:countries
-npm run db:seed:users       # creates the default admin
+npm run db:seed:users           # the first admin
 
-npm run start:dev           # API on http://localhost:4040
+npm run start:dev               # API on http://localhost:4040
 ```
 
-Optional, in separate terminals:
+Now publish a story and read it back without signing in (this uses [`jq`](https://jqlang.org/)):
 
 ```bash
-npm run start:worker:dev     # background job worker (emails, image processing, ...)
-npm run start:dashboard      # Bull Board queue dashboard on http://localhost:4050
+TOKEN=$(curl -s localhost:4040/api/v1/auth/login \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"admin@kuybi.dev","password":"Admin@123"}' | jq -r .data.accessToken)
+
+curl -s localhost:4040/api/v1/stories \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"title":"Hello, Kuybi","details":"<p>My first story</p>",
+       "type":"STORY","status":"PUBLISHED","priority":"NORMAL"}'
+
+curl -s localhost:4040/api/web/v1/stories | jq '.data.data[0].title'     # "Hello, Kuybi"
 ```
 
-Then open:
+> [!WARNING]
+> `admin@kuybi.dev` / `Admin@123` is public knowledge. Change it before anyone else can reach
+> your server.
 
-| URL                              | What                                                       |
-| -------------------------------- | ---------------------------------------------------------- |
-| http://localhost:4040/api/docs   | Swagger UI (disabled in production)                        |
-| http://localhost:4040/api/health | Health check (database, Redis, memory, disk)               |
-| http://localhost:4040/metrics    | Prometheus metrics                                         |
-| http://localhost:4050            | Bull Board (`BULL_BOARD_USERNAME` / `BULL_BOARD_PASSWORD`) |
+| Also useful                            | What                                              |
+| -------------------------------------- | ------------------------------------------------- |
+| `npm run start:worker:dev`             | The worker: sends email and processes images      |
+| `npm run start:dashboard`              | A view of the job queues on http://localhost:4050 |
+| http://localhost:4040/api/docs         | Every endpoint, ready to try (off in production)  |
+| http://localhost:4040/api/health/ready | Whether the API can serve requests                |
 
-Default admin: **`admin@kuybi.dev` / `Admin@123`**. Change it immediately outside local
-development.
+File uploads need an S3 bucket (`S3_*` in `.env`). Until you set one, `/api/health`, which checks
+everything, answers 503; the rest of the API works.
 
-> **File uploads** need an S3 bucket (`S3_*` variables). Everything else works without one.
+## What is included
 
----
+| Area                | What you get                                                                                                        |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Accounts**        | Registration, email verification, password reset and rules, account lockout, sessions per device                    |
+| **Permissions**     | Five ready roles and your own, rules with conditions, roles that expire                                             |
+| **Content types**   | Define types and fields through the API: 28 field types, validated on every write                                   |
+| **Stories**         | Articles with a review workflow, categories, tags, media and version history                                        |
+| **Files**           | Uploads straight to S3 or through the API, checked by content and not by name, with thumbnails and no EXIF data     |
+| **Public API**      | A read-only, rate-limited API for your website that returns only chosen fields                                      |
+| **Audit log**       | Who did what, including refused attempts, with search                                                               |
+| **Background jobs** | BullMQ in a separate worker, failed jobs kept for inspection, a dashboard                                           |
+| **Operations**      | Structured logs, OpenTelemetry traces, Prometheus metrics and alert rules, Sentry, health checks, graceful shutdown |
 
-## Configuration
+**Not included:** a user interface. Kuybi is only the backend.
 
-All configuration comes from environment variables; [`.env.example`](./.env.example)
-documents every option. The important ones:
+## From one backend to many services
 
-| Variable                                                                            | Notes                                                                             |
-| ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `DB_HOST`, `DB_PORT`, `DB_USERNAME`, `DB_PASSWORD`, `DB_NAME`                       | PostgreSQL connection                                                             |
-| `REDIS_HOST`, `REDIS_PORT`, `REDIS_PASSWORD`                                        | Cache (`REDIS_DB`) and queues (`REDIS_QUEUE_DB`)                                  |
-| `JWT_SECRET`                                                                        | **Required.** Generate with `openssl rand -base64 48`                             |
-| `JWT_KEYS_FILE`, `JWT_ACTIVE_KEY`                                                   | Optional: [sign-in shared with other services](./docs/adr/0013-shared-sign-in.md) |
-| `CORS_ORIGIN`                                                                       | Comma-separated list of allowed origins                                           |
-| `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BASE_URL` | Attachment storage                                                                |
-| `SMTP_*`                                                                            | Outgoing email                                                                    |
-| `BULL_BOARD_PASSWORD`                                                               | **Required** to start the dashboard                                               |
-| `SWAGGER_ENABLED`                                                                   | Defaults to on outside production, off in production                              |
-| `SENTRY_DSN`, `OBSERVABILITY_*`                                                     | Error tracking and tracing                                                        |
+This repository holds two applications built on the same foundations.
 
-**In production (`NODE_ENV=production`) the API refuses to start** if `JWT_SECRET` is
-missing, shorter than 32 characters or a placeholder, or if `DB_PASSWORD` is missing.
+| I want to build                      | Use               | Do this                                                                     |
+| ------------------------------------ | ----------------- | --------------------------------------------------------------------------- |
+| One backend, with or without content | **Kuybi**         | Follow the [quick start](#quick-start)                                      |
+| A microservice                       | **Kuybi Service** | Clone this repository, then `npm ci` and `npm run create:service -- orders` |
+| Several services with one sign-in    | Both              | Run one Kuybi, and create a project for each service                        |
 
----
+`create:service` writes a separate project next to your clone, with its own database, worker,
+tests, Dockerfile and CI, and none of Kuybi's features. When Kuybi's foundations improve,
+`npm run update:service -- ../orders` brings the changes in and leaves the files you edited to
+you.
 
-## Project structure
+People sign in once, and every service recognizes them:
+
+```mermaid
+sequenceDiagram
+  actor Person
+  participant Kuybi
+  participant Orders as Orders service
+  Person->>Kuybi: Sign in
+  Kuybi-->>Person: Token, signed with a private key
+  Orders->>Kuybi: Get the public keys (then kept)
+  Person->>Orders: Request with the token
+  Orders->>Orders: Check the token itself
+  Orders-->>Person: Answer
+```
+
+A service checks tokens without calling Kuybi, so Kuybi is neither its speed limit nor its single
+point of failure. The price: a service notices a sign-out only when the token expires, after 10
+minutes by default. Mark the routes that cannot wait with `@RequireLiveSession()`, and those ask
+Kuybi every time.
+
+Read [how to build a service](./src/service/README.md), or why it works this way:
+[shared sign-in](./docs/adr/0013-shared-sign-in.md), [two editions](./docs/adr/0014-two-editions.md).
+
+## Performance
+
+Requests per second, measured in containers with one CPU for each API copy, 100,000 stories and
+100,000 notes. No request failed.
+
+| Request                                           | 1 copy | 4 copies |
+| ------------------------------------------------- | -----: | -------: |
+| Kuybi: public list, 20 of 100,000 stories         |    610 |    1,965 |
+| Kuybi: read your own profile                      |    350 |      806 |
+| Service: read a note, checking the token itself   |  4,429 |   12,464 |
+| Service: the same, asking Kuybi about the session |    641 |    1,419 |
+| Service: create a note, which starts a job        |  1,909 |    3,500 |
+
+These come from a laptop, so use them to compare requests with each other, not to size servers.
+[All results, response times and limits](https://kuybi.dev/docs/operations/performance) are
+published, including sign-in, which is slow on purpose. Run it yourself with `npm run perf:load`.
+
+## How the quality is kept
+
+Rules that nobody checks fade. These run on every push to `main` and every pull request:
+
+| Promise                       | What checks it                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------------------------------------- |
+| It works                      | More than 1,100 tests, about half of them against a real PostgreSQL and Redis                  |
+| Modules stay separate         | ESLint refuses an import into another module's internals; `check:module-graph` refuses circles |
+| The database matches the code | Tests build it from the real migrations, and stop if they differ from the entities             |
+| The API reference is true     | The committed [OpenAPI document](./docs/api/openapi.json) must match the code                  |
+| `create:service` really works | CI creates a project, builds and tests it, and signs in to it through Kuybi                    |
+| Dependencies are safe to ship | `npm audit` fails on known high-severity problems                                              |
+
+The reasons behind the larger choices, and what each one costs, are in
+[14 decision records](./docs/adr/README.md).
+
+## Find your way in the code
 
 ```
 src/
-├── main.ts, app.module.ts         API entry point and root module
-├── worker.ts, worker.module.ts    queue worker entry point and root module
-├── dashboard.ts                   Bull Board entry point
-├── database/                      the app's schema: entity list, DataSource, migrations,
-│                                  seed and migration scripts
-├── modules/<name>/                feature modules: auth, users, acl, stories, post-types,
-│   ├── index.ts                   attachments, categories, tags, countries, audit, web
-│   ├── entities/index.ts          (each with a public API, see below)
-│   └── jobs/                      queue processors, loaded only by the worker
-├── config/                        Kuybi's settings and their checks
-├── core/                          cross-cutting framework code: config, cache, events,
-│                                  auth guards, queues, health, logging, observability
-├── infrastructure/                external services (email)
-├── service/                       Kuybi Service, a small second application (see below)
-└── shared/                        framework-free DTOs, filters, pipes, utilities
-test/
-├── unit/                          unit tests (no database needed)
-├── integration/                   integration tests (PostgreSQL + Redis)
-├── factories/                     test data factories
-└── helpers/                       shared test infrastructure
+├── modules/          features: auth, users, acl, stories, post-types, attachments,
+│                     categories, tags, countries, audit, web
+├── core/             framework: authorization, cache, events, queues, outbox, logging, …
+├── infrastructure/   external services (email)
+├── shared/           plain utilities, no framework state
+├── database/         tables, migrations, seeds
+├── config/           settings and their checks
+└── service/          Kuybi Service, the small edition
 ```
 
-**Two editions.** This repository holds Kuybi and **Kuybi Service** (`src/service`): an API
-and a worker with the same foundations, but no users and no features of Kuybi. Use it to
-build a separate service whose users sign in to Kuybi. Run Kuybi alone and you can ignore
-it. See [its README](./src/service/README.md) and
-[ADR 0014](./docs/adr/0014-two-editions.md).
+A module's `index.ts` is its front door, and everything else in it is private. Imports go down this
+list, never up; to react to something above, listen to an
+[event](https://kuybi.dev/docs/concepts/events). To add your own, follow
+[Add a feature](https://kuybi.dev/docs/guides/add-a-feature).
 
-**Dependency rules** (enforced in CI by `npm run lint:check` and `npm run check:module-graph`):
+| Command                                                   | What it does                                                                                           |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `npm run test:unit`                                       | Unit tests; they need nothing running                                                                  |
+| `npm run test:integration`                                | Integration tests; see [how to run them](./test/README.md). **They erase the database in `.env.test`** |
+| `npm run lint:check` and `npm run typecheck`              | The checks CI runs first                                                                               |
+| `npm run migration:generate src/database/migrations/AddX` | Writes a migration from the change you made to an entity                                               |
 
-- `shared/` depends on nothing above it; `core/` and `infrastructure/` never import
-  feature modules, `database/` or `service/`. `service/` imports only these three.
-- A module imports another module only through its public API: `@modules/<name>`
-  (`index.ts`) or `@modules/<name>/entities`. Everything else in a module is internal.
-  Add a symbol to `index.ts` deliberately when another module needs it.
-- When a lower layer or another module must react to something, publish a domain
-  event (`core/events`) instead of importing the reacting module. Modules must not
-  depend on each other in a cycle (`npm run check:module-graph`, also in CI).
-- Tests may import internals.
+## Run it in production
 
----
-
-## Testing and CI
-
-| Command                                                                           | What it runs                                             | Needs              |
-| --------------------------------------------------------------------------------- | -------------------------------------------------------- | ------------------ |
-| `npm run test:unit`                                                               | Unit tests                                               | nothing            |
-| `npm run test:integration`                                                        | Integration tests against a real database                | PostgreSQL + Redis |
-| `npm run test:unit:cov`, `npm run test:integration:cov`, `npm run coverage:check` | Coverage for each suite, then the combined coverage gate | PostgreSQL + Redis |
-| `npm run typecheck`                                                               | TypeScript type check                                    | nothing            |
-| `npm run lint:check`                                                              | ESLint                                                   | nothing            |
-
-Integration tests use a separate database configured in `.env.test` (copy
-[`.env.test.example`](./.env.test.example); `TEST_DB_*`, `TEST_REDIS_*`). They drop the schema, rebuild it with the real migrations, and hold a
-lock on it for the whole run, so a second concurrent run stops immediately instead of
-corrupting the first. Setup fails if the migrations and the entities disagree.
-Tests may only rely on the variables in `.env.test.example`, which CI sets too: a test
-that passes only with your local `.env` will fail in CI.
-
-**Changing the schema:** edit the entity, then generate a migration from the difference
-and commit both:
-
-```bash
-npm run migration:generate src/database/migrations/AddStoryPinnedFlag
-npm run migration:run
-```
-
-**CI** ([`.github/workflows/ci.yml`](./.github/workflows/ci.yml)) runs on every pull
-request and push to `main`. All jobs must pass:
-
-- lint, typecheck, unit tests and build
-- migrations and seeders on a clean database, then integration tests with PostgreSQL and Redis services
-- combined unit + integration coverage above the floor in
-  [`scripts/check-coverage.js`](./scripts/check-coverage.js) (raise it as coverage grows)
-- `npm audit` of production dependencies at high severity
-- the production Docker image builds
-
----
-
-## Deployment
-
-### Docker
-
-The [`Dockerfile`](./Dockerfile) builds a multi-stage production image that runs as a
-non-root user, with `tini` forwarding signals for graceful shutdown and a health check on
-`/api/health/live`.
+Every setting is an environment variable, explained in [`.env.example`](./.env.example). Kuybi
+will not start in production without a database password and a `JWT_SECRET` of at least 32
+characters (`openssl rand -base64 48`).
 
 ```bash
 docker build -t kuybi .
 
-docker run --env-file .env.production -p 4040:4040 kuybi                    # API
-docker run --env-file .env.production kuybi node dist/worker.js             # worker
-docker run --env-file .env.production -p 4050:4050 kuybi node dist/dashboard.js  # dashboard
-```
-
-Run migrations as a release step before starting the new version. The image contains only
-`dist`, so use the compiled entry points:
-
-```bash
+# before each new version
 docker run --env-file .env.production kuybi npm run migration:run:prod
-docker run --env-file .env.production kuybi npm run db:seed:acl:prod   # idempotent; adds permissions introduced by new releases
+docker run --env-file .env.production kuybi npm run db:seed:acl:prod      # adds new permissions
+
+docker run --env-file .env.production -p 4040:4040 kuybi                  # API
+docker run --env-file .env.production kuybi node dist/worker.js           # worker
 ```
 
-### PM2
+The image runs without root rights and finishes open requests before it stops. Keep `/metrics`
+on your internal network: it asks for no password.
 
-[`ecosystem.config.js`](./ecosystem.config.js) starts the API, worker and dashboard
-(`npm run pm2:start:prod`). See the [PM2 guide](./docs/deployment/PM2_GUIDE.md).
-
----
-
-## Observability
-
-- **Logs:** structured JSON via Pino, with a request ID (`x-request-id`) on every request
-  and sensitive fields redacted
-- **Tracing:** OpenTelemetry, exported over OTLP (`OBSERVABILITY_*` variables). The API
-  and the worker report as separate services (`OTEL_SERVICE_NAME`, `OTEL_WORKER_SERVICE_NAME`,
-  default `kuybi-worker`) in the same trace: the outbox stores the request's W3C trace
-  context with each job, and BullMQ telemetry (`bullmq-otel`) carries it into the worker,
-  so a job's spans appear under the request that queued it. Log lines carry `trace_id` and
-  `span_id`
-- **Metrics:** Prometheus at `/metrics` (unauthenticated, like most exporters: expose it
-  only on the internal network, not through the public load balancer). Includes the
-  outbox gauges `outbox_messages{status}` and `outbox_oldest_due_pending_age_seconds`,
-  with ready-made alert rules in
-  [`docs/observability/alerts/outbox.rules.yml`](./docs/observability/alerts/outbox.rules.yml)
-- **Errors:** Sentry when `SENTRY_DSN` is set
-- **Health:** `/api/health/live` (liveness), `/api/health/ready` (readiness: database and
-  cache) and `/api/health` (everything, including the queue Redis, memory, disk and S3).
-  Unhealthy answers are HTTP 503, so probes can act on the status code
-
-A local Jaeger + Prometheus + Grafana stack is available:
-
-```bash
-docker compose -f docker-compose.observability.yml up -d
-```
-
----
+- **Deploy:** [deployment guide](https://kuybi.dev/docs/operations/deployment) ·
+  [PM2](./docs/deployment/PM2_GUIDE.md)
+- **Watch:** [observability](https://kuybi.dev/docs/operations/observability) ·
+  [alert rules](./docs/observability/alerts) · a local Grafana with
+  `docker compose -f docker-compose.observability.yml up -d`
+- **Upgrade:** read the [changelog](./CHANGELOG.md), then follow the
+  [upgrade steps](https://kuybi.dev/docs/operations/upgrading). While the version starts with
+  `0.`, a new minor version may need changes on your side
 
 ## Security
 
-- **Passwords** are bcrypt-hashed and never selected by default, so they cannot leak
-  through queries, relations or the cache.
-- **Uploads** are verified by file content (magic numbers), not the client's declared
-  type. SVG and XML are rejected, and oversized files are refused while streaming.
-- **The public web API** returns explicitly allowlisted fields only.
-- **Rate limits** apply to authentication endpoints and the public API.
-- **Security headers** are set with Helmet, and production refuses to start with weak or
-  missing secrets.
-- `npm run security:scan-uploads` lists stored attachments with executable content types
-  (read-only).
+Passwords are hashed with bcrypt and never loaded by default. Uploads are judged by their content.
+Rich text is reduced to safe tags before it is stored; every other text is stored as it was sent, so
+escape it where you show it. [What is applied, and what is not](./docs/features/security/VALIDATION.md),
+is written down.
 
-What is and is not applied is documented in
-[docs/features/security/VALIDATION.md](./docs/features/security/VALIDATION.md). HTML in
-rich text (WYSIWYG fields, story details) is reduced to safe tags before it is stored.
-Every other text field is stored as submitted: escape it where you show it.
+**Found a weakness?** Please email **moayyadzf@gmail.com** instead of opening a public issue.
 
-To report a vulnerability, email **moayyadzf@gmail.com** rather than opening a public
-issue.
+## Help and contributing
 
----
+Questions, bugs and ideas are welcome in [GitHub Issues](https://github.com/moayyadfaris/Kuybi/issues).
+For a larger change, open an issue first, so that we can agree on the direction before you spend time
+on it. Everything CI checks can be run on your machine with the commands above.
 
-## Upgrading
-
-Read [`CHANGELOG.md`](./CHANGELOG.md) for what changed and what to do before you upgrade, then
-follow the [upgrade steps](https://kuybi.dev/docs/operations/upgrading).
-
----
-
-## Documentation
-
-Guides, concepts and the API reference are at [kuybi.dev/docs](https://kuybi.dev/docs).
-Notes for people working on Kuybi itself are in [`docs/`](./docs):
-
-- **API:** [Endpoints](./docs/API_ENDPOINTS.md) · [Reference](./docs/API_REFERENCE.md) ·
-  [Super admin access](./docs/SUPER_ADMIN_ACCESS.md)
-- **Architecture:** [Overview](./docs/architecture/README.md) ·
-  [Decision records](./docs/adr/README.md)
-- **Features:** [Auth](./docs/features/auth/) · [Access control](./docs/features/acl/README.md) ·
-  [Audit](./docs/features/audit/README.md) · [Attachments](./docs/features/attachments/) ·
-  [Post types](./docs/features/post-types/) · [Cache](./docs/features/cache/) ·
-  [Logging](./docs/features/logging/)
-- **Operations:** [Graceful shutdown](./docs/deployment/GRACEFUL_SHUTDOWN.md) ·
-  [PM2](./docs/deployment/PM2_GUIDE.md) ·
-  [Integration testing](./docs/testing/INTEGRATION_TESTING_SETUP.md)
-
----
-
-## License
-
-Kuybi is licensed under the [Apache License 2.0](./LICENSE). See [NOTICE](./NOTICE) for
-attribution.
-
----
-
-## Contact
-
-- **Website:** [kuybi.dev](https://kuybi.dev)
-- **Email:** [moayyadzf@gmail.com](mailto:moayyadzf@gmail.com)
-- **Issues:** [GitHub Issues](https://github.com/moayyadfaris/Kuybi/issues)
+Kuybi is made by [Moayyad Faris](https://moayyadfaris.com) and licensed under the
+[Apache License 2.0](./LICENSE); see [NOTICE](./NOTICE) for attribution.
 
 <div align="center">
-
-_Harness the power of the Nine-Tails_ 🦊
-
+<br>
+<sub>Named after the nine-tailed fox. One backend, many tails. 🦊</sub>
 </div>
