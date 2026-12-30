@@ -10,6 +10,9 @@ import { WebPresenter } from '../web.presenter'
 /** The public site shows published stories only */
 const PUBLISHED_ONLY: RecordScope = { all: false, anyOf: [{ status: StoryStatus.PUBLISHED }] }
 
+/** Seconds the public list may keep its total (see StoryRepository.search) */
+const TOTAL_TTL = 30
+
 /** Published stories for the public site, newest first, in the public shape */
 @Injectable()
 export class WebStoriesService {
@@ -27,7 +30,9 @@ export class WebStoriesService {
       page: query.page,
       limit: query.limit,
       sortBy: 'createdAt',
-      sortOrder: 'DESC'
+      sortOrder: 'DESC',
+      // Anyone can search for any text: a total for each would fill the cache
+      totalTtl: query.search ? undefined : TOTAL_TTL
     })
     return {
       data: result.results.map(story => this.presenter.story(story)),

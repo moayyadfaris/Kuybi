@@ -9,6 +9,7 @@ import { ConfigModule } from '@nestjs/config'
 import { Test, TestingModule } from '@nestjs/testing'
 import { DatabaseModule } from '@app/database/database.module'
 import { LoggerModule } from 'nestjs-pino'
+import { Client } from 'pg'
 import request from 'supertest'
 import { DataSource } from 'typeorm'
 
@@ -16,6 +17,7 @@ import { AclModule } from '@modules/acl/acl.module'
 import { AuthModule } from '@modules/auth/auth.module'
 import { Category } from '@modules/categories/entities/category.entity'
 import { Story, StoryStatus } from '@modules/stories/entities/story.entity'
+import { StoryRepository } from '@modules/stories/repositories/story.repository'
 import { StoriesModule } from '@modules/stories/stories.module'
 import { Tag } from '@modules/tags/entities/tag.entity'
 import { User } from '@modules/users/entities/user.entity'
@@ -251,6 +253,56 @@ describe('Public web stories API', () => {
 
       expect(res.body.data.data).toEqual([])
       expect(tagged.id).toBeDefined()
+    })
+  })
+
+  describe('total', () => {
+    const total = async (query: Record<string, string | number> = {}) =>
+      (await request(app.getHttpServer()).get('/api/web/v1/stories').query(query).expect(200)).body
+        .data.total as number
+    /** How many statements count stories while `work` runs */
+    const counts = async (work: () => Promise<unknown>) => {
+      const query = jest.spyOn(Client.prototype, 'query')
+      await work()
+      const statements = query.mock.calls.map(([sql]) => String(sql))
+      query.mockRestore()
+      return statements.filter(sql => /COUNT\(.*FROM "stories"/.test(sql)).length
+    }
+
+    it('counts once for all pages', async () => {
+      const work = async () => {
+        await total()
+        await total({ page: 2 })
+        await total({ limit: 5 })
+      }
+      expect(await counts(work)).toBe(1)
+    })
+
+    it('counts each filter on its own', async () => {
+      const all = await total()
+      expect(await total({ categorySlug: 'no-such-category' })).toBe(0)
+      expect(await total({ tag: 'no-such-tag' })).toBe(0)
+      expect(await total()).toBe(all)
+    })
+
+    it('is right as soon as a story is published or withdrawn', async () => {
+      const stories = app.get(StoryRepository)
+      const before = await total()
+
+      await stories.update(draft.id, { status: StoryStatus.PUBLISHED })
+      expect(await total()).toBe(before + 1)
+
+      await stories.update(draft.id, { status: StoryStatus.DRAFT })
+      expect(await total()).toBe(before)
+    })
+
+    // Anyone can send any text: keeping a total for each would fill the cache
+    it('does not keep totals of text searches', async () => {
+      const work = async () => {
+        await total({ search: 'anything' })
+        await total({ search: 'anything' })
+      }
+      expect(await counts(work)).toBe(2)
     })
   })
 

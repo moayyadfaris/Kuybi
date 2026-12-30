@@ -126,7 +126,11 @@ export class StoryRepository extends BaseRepository<Story> {
     return rows.map(row => Number(row.id))
   }
 
-  /** Filtered, sorted and paginated stories, with the total count */
+  /**
+   * Filtered, sorted and paginated stories, with the total count. Counting reads every
+   * matching story, so a busy list can keep its total for `totalTtl` seconds: story writes
+   * drop it, but a deleted or renamed category or tag shows in it only after that time.
+   */
   async search(filters: {
     /** Which stories the reader may see */
     scope: RecordScope
@@ -149,6 +153,7 @@ export class StoryRepository extends BaseRepository<Story> {
     limit?: number
     sortBy?: string
     sortOrder?: 'ASC' | 'DESC'
+    totalTtl?: number
   }): Promise<{
     results: Story[]
     total: number
@@ -229,7 +234,7 @@ export class StoryRepository extends BaseRepository<Story> {
       builder.andWhere('story.createdAt <= :toDate', { toDate: filters.toDate })
     }
 
-    const total = await builder.getCount()
+    const total = await this.countMatching(builder, filters)
 
     const page = filters.page || 1
     const limit = filters.limit || 20
@@ -252,6 +257,19 @@ export class StoryRepository extends BaseRepository<Story> {
         totalPages: Math.ceil(total / limit)
       }
     }
+  }
+
+  /** The number of stories a search matches, kept for `totalTtl` seconds if given */
+  private countMatching(
+    matching: SelectQueryBuilder<Story>,
+    filters: Parameters<StoryRepository['search']>[0]
+  ): Promise<number> {
+    const count = () => matching.getCount()
+    if (!filters.totalTtl) return count()
+    // The page and the order do not change the total
+    const paging = { page: undefined, limit: undefined, sortBy: undefined, sortOrder: undefined }
+    const key = this.buildCacheKey('total', JSON.stringify({ ...filters, ...paging }))
+    return this.cached(key, count, filters.totalTtl)
   }
 
   /** Counts over the stories a scope allows, cached for 5 minutes per scope */
