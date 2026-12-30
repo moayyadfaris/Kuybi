@@ -307,16 +307,8 @@ issue.
 
 ## Upgrading
 
-Recent releases moved to **Node.js 24**, **NestJS 12** and **TypeScript 6**. After pulling:
-
-```bash
-nvm install 24 && nvm use
-npm ci
-npm run db:seed:acl   # new content and ownership permissions
-```
-
-Also clear the story cache in Redis once after upgrading, since entries cached by older
-releases contain full author records.
+Read [`CHANGELOG.md`](./CHANGELOG.md) for what changed and what to do before you upgrade, then
+follow the [upgrade steps](https://kuybi.dev/docs/operations/upgrading).
 
 ---
 

@@ -1,0 +1,63 @@
+# Changelog
+
+What changed for people who run Kuybi or build on it. Versions are Git tags. While the
+version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
+are listed under **Before you upgrade**.
+
+## 0.1.0 - 2026-12-30
+
+The first tagged version. Documentation: https://kuybi.dev/docs
+
+### What Kuybi includes
+
+- Accounts, sessions, password reset, and roles with permissions down to single records
+- Stories with versions, categories, tags and media, and your own content types
+- A public read API, an audit log, email, and background jobs in a separate worker
+- Health checks, metrics, traces and error reports
+- A Docker image, database migrations and configuration that is checked at startup
+
+### New in the days before this version
+
+If you cloned Kuybi before 30 December 2026, these are new to you.
+
+**Added**
+
+- **Kuybi Service**, a smaller edition for microservices, with its own database.
+  `npm run create:service -- orders` writes a separate project, and
+  `npm run update:service -- ../orders` brings later fixes into it.
+- **One sign-in for all services.** Kuybi can sign access tokens with a private key, and
+  services check them with the public one. It is off until you set `JWT_KEYS_FILE` and
+  `JWT_ACTIVE_KEY`.
+- `npm run perf:load`, a load test in containers.
+
+**Security**
+
+- Scripts and event handlers are removed from story text when it is saved. The public API
+  also cleans stories saved earlier.
+- The session endpoints no longer return the hash of the refresh token, the device
+  fingerprint or the session's metadata.
+- Packages with known vulnerabilities are updated.
+
+**Fixed**
+
+- The first edit of a story no longer loses the original text.
+- Saving, merging or rolling back a story version answers with the author's name instead of
+  "Unknown User".
+
+**Faster**
+
+- Story lists choose a page before they load tags, categories and authors, and the public
+  list keeps its total for 30 seconds. With 100,000 stories and one API process, the public
+  list went from 94 to 610 requests per second in our load test.
+
+### Before you upgrade
+
+- You need Node.js 24.
+- **Databases created before 18 October 2026 cannot be migrated.** That day one new
+  migration replaced all earlier ones, and it expects an empty database. Do not run the
+  migrations on an older database: create a new one and copy your data into it.
+- After the migrations, run `npm run db:seed:acl` (in the image: `npm run db:seed:acl:prod`)
+  to add new permissions.
+- Clients that read the refresh token hash, fingerprint or metadata from the session
+  endpoints no longer get them.
+- Upgrade steps: https://kuybi.dev/docs/operations/upgrading
