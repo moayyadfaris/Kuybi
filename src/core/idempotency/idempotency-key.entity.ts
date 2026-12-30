@@ -30,6 +30,13 @@ export class IdempotencyKey {
   @Column({ type: 'jsonb', nullable: true })
   responseBody: unknown
 
+  /**
+   * Work this request has saved, by name: the id of what it created. Written in the
+   * work's own transaction (IdempotentWork), so a repeat never does it again.
+   */
+  @Column({ type: 'jsonb', default: {} })
+  work: Record<string, string | number>
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date
 

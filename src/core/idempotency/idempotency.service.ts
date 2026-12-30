@@ -3,7 +3,7 @@ import { Cron, CronExpression } from '@nestjs/schedule'
 import { InjectRepository } from '@nestjs/typeorm'
 import { isUniqueViolation } from '@shared/utils/database-error.util'
 import { randomUUID } from 'crypto'
-import { LessThan, Repository } from 'typeorm'
+import { LessThan, Raw, Repository } from 'typeorm'
 
 import { IdempotencyKey } from './idempotency-key.entity'
 
@@ -130,9 +130,16 @@ export class IdempotencyService {
     return !!result.affected
   }
 
-  /** Forgets the key so the client may retry, if this attempt still holds it */
+  /**
+   * Lets the client retry at once, if this attempt still holds the key. A key with saved
+   * work is kept, without its lease: the retry takes it over and finds the work.
+   */
   async release(id: string, lockId: string): Promise<void> {
-    await this.repository.delete({ id, lockId, status: 'in_progress' })
+    const held = { id, lockId, status: 'in_progress' as const }
+    const { affected } = await this.repository.delete({ ...held, work: Raw(c => `${c} = '{}'`) })
+    if (!affected) {
+      await this.repository.update(held, { lockedAt: () => `'epoch'`, lockId: randomUUID() })
+    }
   }
 
   @Cron(CronExpression.EVERY_HOUR)

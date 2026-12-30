@@ -16,6 +16,7 @@ import { from, Observable, of, throwError } from 'rxjs'
 import { catchError, finalize, mergeMap } from 'rxjs/operators'
 
 import { IDEMPOTENCY_HEARTBEAT_MS, IdempotencyService } from './idempotency.service'
+import { IdempotentWork } from './idempotent-work.service'
 
 export const IDEMPOTENCY_HEADER = 'idempotency-key'
 /** Value of @nestjs/common's HTTP_CODE_METADATA (not exported from the package root) */
@@ -37,6 +38,9 @@ type UploadedFiles = {
  * still running is 409, and a 5xx releases the key so the retry runs. Without the
  * header the route behaves normally.
  *
+ * The outcome is stored after the work has committed. The handler must save its work
+ * through IdempotentWork, or a failure in between makes a retry do it again.
+ *
  * A key belongs to one concrete request: the user, method and actual path (not the route
  * template: /content/news and /content/events are different resources), and a
  * fingerprint of the query, body and uploaded files.
@@ -45,7 +49,10 @@ type UploadedFiles = {
 export class IdempotencyInterceptor implements NestInterceptor {
   private readonly logger = new Logger(IdempotencyInterceptor.name)
 
-  constructor(private readonly idempotency: IdempotencyService) {}
+  constructor(
+    private readonly idempotency: IdempotencyService,
+    private readonly work: IdempotentWork
+  ) {}
 
   /**
    * Keeps the key's lock fresh while the handler runs, in this process: if the process
@@ -73,8 +80,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
 
   /**
    * Stores a success, retrying a few times. If it still fails the key stays in progress:
-   * retries get 409 until the lease runs out (then one may run again; storing the outcome
-   * in the handler's own transaction would close that gap).
+   * retries get 409 until the lease runs out. Then one runs again, and finds the work that
+   * was saved with IdempotentWork.
    */
   private async store(id: string, lockId: string, status: number, body: unknown) {
     for (let attempt = 1; attempt <= STORE_ATTEMPTS; attempt++) {
@@ -138,7 +145,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
               (Reflect.getMetadata(HTTP_CODE_METADATA, context.getHandler()) as
                 number | undefined) ?? (request.method === 'POST' ? 201 : 200)
             const heartbeat = this.startHeartbeat(id, lockId)
-            return next.handle().pipe(
+            // Subscribed inside run(): the handler and all it awaits can find the key
+            const handled = new Observable<unknown>(subscriber =>
+              this.work.run(result.record, () => next.handle().subscribe(subscriber))
+            )
+            return handled.pipe(
               mergeMap(async body => {
                 // The work is done: failing to store its outcome must not turn it into a
                 // 5xx (which frees the key, so the client's retry would run it again)

@@ -8,6 +8,7 @@ import { lastValueFrom, of, Subject, throwError } from 'rxjs'
 
 import { fingerprint, IdempotencyInterceptor } from '@core/idempotency/idempotency.interceptor'
 import { IDEMPOTENCY_HEARTBEAT_MS, IdempotencyService } from '@core/idempotency/idempotency.service'
+import { IdempotentWork } from '@core/idempotency/idempotent-work.service'
 
 const handler = function create() {}
 
@@ -44,7 +45,10 @@ describe('IdempotencyInterceptor', () => {
 
     await expect(
       lastValueFrom(
-        new IdempotencyInterceptor(service as never).intercept(contextFor('u1', 'k'), next)
+        new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+          contextFor('u1', 'k'),
+          next
+        )
       )
     ).rejects.toBeInstanceOf(ConflictException)
     expect(next.handle).not.toHaveBeenCalled()
@@ -61,7 +65,10 @@ describe('IdempotencyInterceptor', () => {
 
     await expect(
       lastValueFrom(
-        new IdempotencyInterceptor(service as never).intercept(contextFor('u1', 'k'), next)
+        new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+          contextFor('u1', 'k'),
+          next
+        )
       )
     ).rejects.toBeInstanceOf(InternalServerErrorException)
     expect(service.release).toHaveBeenCalledWith('rec-1', 'lock-1')
@@ -75,9 +82,12 @@ describe('IdempotencyInterceptor', () => {
     }))
 
     const body = await lastValueFrom(
-      new IdempotencyInterceptor(service as never).intercept(contextFor('u1', 'k'), {
-        handle: () => of({ id: 7 })
-      })
+      new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+        contextFor('u1', 'k'),
+        {
+          handle: () => of({ id: 7 })
+        }
+      )
     )
 
     expect(body).toEqual({ id: 7 })
@@ -86,7 +96,7 @@ describe('IdempotencyInterceptor', () => {
 
   it('scopes keys per user and path (without the query)', async () => {
     const service = serviceWith(async () => ({ kind: 'started', record: { id: 'r' } as never }))
-    const interceptor = new IdempotencyInterceptor(service as never)
+    const interceptor = new IdempotencyInterceptor(service as never, new IdempotentWork())
 
     await lastValueFrom(interceptor.intercept(contextFor('alice', 'same'), { handle: () => of(1) }))
     await lastValueFrom(interceptor.intercept(contextFor('bob', 'same'), { handle: () => of(1) }))
@@ -99,9 +109,12 @@ describe('IdempotencyInterceptor', () => {
     const service = serviceWith(async () => ({ kind: 'in_progress' }))
 
     const body = await lastValueFrom(
-      new IdempotencyInterceptor(service as never).intercept(contextFor('u1', undefined), {
-        handle: () => of('normal')
-      })
+      new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+        contextFor('u1', undefined),
+        {
+          handle: () => of('normal')
+        }
+      )
     )
 
     expect(body).toBe('normal')
@@ -120,9 +133,12 @@ describe('IdempotencyInterceptor heartbeat', () => {
     const service = started()
     const response = new Subject<unknown>()
     const done = lastValueFrom(
-      new IdempotencyInterceptor(service as never).intercept(contextFor('u1', 'k'), {
-        handle: () => response
-      })
+      new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+        contextFor('u1', 'k'),
+        {
+          handle: () => response
+        }
+      )
     )
     await jest.advanceTimersByTimeAsync(0)
 
@@ -142,9 +158,12 @@ describe('IdempotencyInterceptor heartbeat', () => {
     service.renew.mockResolvedValue(false)
     const response = new Subject<unknown>()
     void lastValueFrom(
-      new IdempotencyInterceptor(service as never).intercept(contextFor('u1', 'k'), {
-        handle: () => response
-      })
+      new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+        contextFor('u1', 'k'),
+        {
+          handle: () => response
+        }
+      )
     ).catch(() => undefined)
     await jest.advanceTimersByTimeAsync(0)
 
@@ -158,9 +177,12 @@ describe('IdempotencyInterceptor heartbeat', () => {
     const service = started()
 
     await lastValueFrom(
-      new IdempotencyInterceptor(service as never).intercept(contextFor('u1', 'k'), {
-        handle: () => of('fast')
-      })
+      new IdempotencyInterceptor(service as never, new IdempotentWork()).intercept(
+        contextFor('u1', 'k'),
+        {
+          handle: () => of('fast')
+        }
+      )
     )
     await jest.advanceTimersByTimeAsync(IDEMPOTENCY_HEARTBEAT_MS * 3)
 

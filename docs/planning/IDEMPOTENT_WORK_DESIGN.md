@@ -1,6 +1,6 @@
 # A repeated request never does the work twice
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-31
 - **Closes:** A14 in the [module audit](../audits/2026-10-21-module-audit.md)
 - **Changes:** [ADR 0005](../adr/0005-idempotency-keys.md)
