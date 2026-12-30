@@ -250,7 +250,8 @@ Rich text is reduced to safe tags before it is stored; every other text is store
 escape it where you show it. [What is applied, and what is not](./docs/features/security/VALIDATION.md),
 is written down.
 
-**Found a weakness?** Please email **moayyadzf@gmail.com** instead of opening a public issue.
+**Found a weakness?** Please [report it privately](https://github.com/moayyadfaris/Kuybi/security/advisories/new)
+instead of opening a public issue. [SECURITY.md](./SECURITY.md) says what to include.
 
 ## Help and contributing
 
