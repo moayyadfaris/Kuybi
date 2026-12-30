@@ -158,7 +158,7 @@ export class StoryRepository extends BaseRepository<Story> {
       totalPages: number
     }
   }> {
-    const builder = this.withRelations()
+    const builder = this.repository.createQueryBuilder('story')
     this.applyScope(builder, filters.scope, filters.includeDeleted)
 
     if (filters.search) {
@@ -191,7 +191,7 @@ export class StoryRepository extends BaseRepository<Story> {
       builder.andWhere('story.parentId = :parentId', { parentId: filters.parentId })
     }
 
-    // EXISTS, not a filter on the joined rows: each story keeps all its tags and categories
+    // EXISTS, not a join: each story counts once and keeps all its tags and categories
     if (filters.categorySlug) {
       builder.andWhere(
         `EXISTS (SELECT 1 FROM story_categories sc
@@ -235,17 +235,13 @@ export class StoryRepository extends BaseRepository<Story> {
     const limit = filters.limit || 20
     const offset = (page - 1) * limit
 
-    builder.skip(offset).take(limit)
-
     // Apply sorting. sortBy becomes an identifier in ORDER BY, so only allowlisted
     // columns get through, whoever the caller is (the DTO validates it too)
     const sortBy: StorySortField = STORY_SORT_FIELDS.includes(filters.sortBy as StorySortField)
       ? (filters.sortBy as StorySortField)
       : 'createdAt'
     const sortOrder = filters.sortOrder === 'ASC' ? 'ASC' : 'DESC'
-    builder.orderBy(`story.${sortBy}`, sortOrder)
-
-    const results = await builder.getMany()
+    const results = await this.loadPage(builder, { sortBy, sortOrder, limit, offset })
 
     return {
       results,
@@ -395,9 +391,37 @@ export class StoryRepository extends BaseRepository<Story> {
     return this.repository.findOne({ where: { id }, relations })
   }
 
-  private withRelations(): SelectQueryBuilder<Story> {
-    return this.repository
-      .createQueryBuilder('story')
+  /**
+   * One page of the stories a query matches, with their relations. The page is chosen from
+   * the stories alone: with the relations joined first (as skip/take would), the database
+   * builds and sorts every matching story with all its tags and categories to return a few.
+   */
+  private async loadPage(
+    matching: SelectQueryBuilder<Story>,
+    page: { sortBy: StorySortField; sortOrder: 'ASC' | 'DESC'; limit: number; offset: number }
+  ): Promise<Story[]> {
+    // The id makes the order of equal values stable from page to page
+    const sorted = (query: SelectQueryBuilder<Story>) =>
+      query.orderBy(`story.${page.sortBy}`, page.sortOrder).addOrderBy('story.id', 'ASC')
+
+    const rows = await sorted(matching.clone().select('story.id', 'id'))
+      .limit(page.limit)
+      .offset(page.offset)
+      .getRawMany<{ id: number }>()
+    if (rows.length === 0) return []
+
+    // The conditions stay: a story unpublished since the first query is not returned
+    return sorted(
+      this.withRelations(matching.clone()).andWhere('story.id IN (:...pageIds)', {
+        pageIds: rows.map(({ id }) => id)
+      })
+    ).getMany()
+  }
+
+  private withRelations(
+    query = this.repository.createQueryBuilder('story')
+  ): SelectQueryBuilder<Story> {
+    return query
       .leftJoinAndSelect('story.tags', 'tags', 'tags.deletedAt IS NULL')
       .leftJoinAndSelect('story.categories', 'categories', 'categories.deletedAt IS NULL')
       .leftJoinAndSelect('story.mainImage', 'mainImage')
@@ -415,14 +439,15 @@ export class StoryRepository extends BaseRepository<Story> {
   ): Promise<Story[]> {
     const key = this.buildCacheKey(name, value, this.scopeKey(scope), JSON.stringify(options))
     const load = () => {
-      const query = this.withRelations()
-        .where(condition, { value })
-        .orderBy('story.createdAt', 'DESC')
+      const query = this.repository.createQueryBuilder('story').where(condition, { value })
       this.applyScope(query, scope, options.includeDeleted)
-      // Always a page: these lists grow with user data
-      query.take(Math.min(options.limit ?? MAX_LIST_SIZE, MAX_LIST_SIZE))
-      if (options.offset) query.skip(options.offset)
-      return query.getMany()
+      return this.loadPage(query, {
+        sortBy: 'createdAt',
+        sortOrder: 'DESC',
+        // Always a page: these lists grow with user data
+        limit: Math.min(options.limit ?? MAX_LIST_SIZE, MAX_LIST_SIZE),
+        offset: options.offset ?? 0
+      })
     }
     return this.cached(key, load, this.defaultTTL, { dependsOn: embeddedRows })
   }

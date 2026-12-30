@@ -3,16 +3,25 @@
  * version's history is walked in SQL (not one query per ancestor), and branch summaries
  * are aggregates (not every version of every branch loaded to count them).
  */
-import { Story, StoryStatus } from '@modules/stories/entities/story.entity'
+import { Client } from 'pg'
+
+import { Category } from '@modules/categories/entities/category.entity'
+import { Story, StoryStatus, StoryType } from '@modules/stories/entities/story.entity'
 import { StoryVersion, VersionType } from '@modules/stories/entities/story-version.entity'
+import { ALL_STORIES, StoryRepository } from '@modules/stories/repositories/story.repository'
 import { StoryVersionRepository } from '@modules/stories/repositories/story-version.repository'
 import { StoriesModule } from '@modules/stories/stories.module'
+import { Tag } from '@modules/tags/entities/tag.entity'
 
 import { StoryFactory } from '../../factories/story.factory'
 import { Actor, createHttpTestApp, HttpTestApp } from '../../helpers/http-test-app'
 import { resetDatabase } from '../../helpers/reset-database'
 
 const TABLES = [
+  'story_tags',
+  'story_categories',
+  'tags',
+  'categories',
   'story_versions',
   'stories',
   'sessions',
@@ -77,6 +86,70 @@ describe('Bounded story reads', () => {
     expect((await children().expect(200)).body.data).toHaveLength(20)
     expect((await children({ limit: 10, page: 3 }).expect(200)).body.data).toHaveLength(5)
     await children({ limit: 101 }).expect(400)
+  })
+
+  describe('lists of stories with several tags and categories', () => {
+    let ids: number[]
+
+    beforeAll(async () => {
+      const tags = await t.dataSource
+        .getRepository(Tag)
+        .save(['one', 'two', 'three'].map(name => ({ name })))
+      const categories = await t.dataSource
+        .getRepository(Category)
+        .save(['first', 'second'].map(name => ({ name, slug: name })))
+      // The same time for all: only the id can put them in a stable order
+      const createdAt = new Date('2026-01-01T00:00:00Z')
+      ids = []
+      for (let i = 0; i < 7; i++) {
+        const saved = await story({
+          type: StoryType.TIP_OFF,
+          createdAt,
+          tags,
+          categories
+        })
+        ids.push(saved.id)
+      }
+    })
+
+    const lists = {
+      search: async (page: number, limit = 3) =>
+        (
+          await t.app
+            .get(StoryRepository)
+            .search({ scope: ALL_STORIES, type: StoryType.TIP_OFF, page, limit })
+        ).results,
+      findByType: (page: number, limit = 3) =>
+        t.app
+          .get(StoryRepository)
+          .findByType(StoryType.TIP_OFF, ALL_STORIES, { limit, offset: (page - 1) * limit })
+    }
+
+    it.each(Object.entries(lists))('%s: full pages, each story once', async (_, list) => {
+      const pages = [await list(1), await list(2), await list(3)]
+
+      expect(pages.map(page => page.length)).toEqual([3, 3, 1])
+      expect(pages.flat().map(({ id }) => id)).toEqual(ids)
+      for (const { tags, categories } of pages.flat()) {
+        expect(tags).toHaveLength(3)
+        expect(categories).toHaveLength(2)
+      }
+    })
+
+    it.each(Object.entries(lists))(
+      '%s: joins tags and categories for the page only',
+      async (_, list) => {
+        const query = jest.spyOn(Client.prototype, 'query')
+        // A size no other test asks for, so that it is not cached
+        await list(1, 5)
+        const statements = query.mock.calls.map(([sql]) => String(sql))
+        query.mockRestore()
+
+        const joined = statements.filter(sql => /JOIN "story_(tags|categories)"/.test(sql))
+        expect(joined).toHaveLength(1)
+        expect(joined[0]).toMatch(/"story"\."id" IN \(/)
+      }
+    )
   })
 
   it('summarizes branches exactly', async () => {
