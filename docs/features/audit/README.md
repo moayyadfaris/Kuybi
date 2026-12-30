@@ -23,7 +23,7 @@ This document captures the current iteration of the audit logging stack, the API
 
 - Add integration tests that exercise `/api/v1/audit/search`, `/statistics`, and `/critical-events` against seeded data.
 - Wire additional modules (stories, attachments, etc.) to the new facade methods or interceptors.
-- Expand documentation for the Postman collection and shell scripts (`test-audit-api.sh`, `test-audit-integration.sh`).
+- Expand documentation for the Postman collection.
 
 ## Testing
 

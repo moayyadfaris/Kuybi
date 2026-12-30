@@ -1,5 +1,8 @@
 # Testing Approach: Integration Tests vs Shell Scripts
 
+> **Outdated, kept for history.** Read [Tests](../../test/README.md) instead. The shell scripts
+> described here were removed on 31 December 2026.
+
 ## Executive Summary
 
 **Use integration tests in `test/integration/` directory following the established patterns.** Shell scripts are only for manual debugging.

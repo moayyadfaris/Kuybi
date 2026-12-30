@@ -19,6 +19,7 @@ Complete reference for all Kuybi API endpoints with request/response examples.
 ## Authentication
 
 ### Login
+
 ```bash
 POST /api/v1/auth/login
 Content-Type: application/json
@@ -37,6 +38,7 @@ Content-Type: application/json
 ```
 
 ### Refresh Token
+
 ```bash
 POST /api/v1/auth/refresh
 Content-Type: application/json
@@ -47,6 +49,7 @@ Content-Type: application/json
 ```
 
 ### Logout
+
 ```bash
 POST /api/v1/auth/logout
 Authorization: Bearer <accessToken>
@@ -57,6 +60,7 @@ Authorization: Bearer <accessToken>
 ## Users
 
 ### Get Current User Profile
+
 ```bash
 GET /api/v1/users/me
 Authorization: Bearer <accessToken>
@@ -73,6 +77,7 @@ Authorization: Bearer <accessToken>
 ```
 
 ### List Users (Admin)
+
 ```bash
 GET /api/v1/users?page=1&limit=20&role=admin&isActive=true
 Authorization: Bearer <accessToken>
@@ -88,6 +93,7 @@ Authorization: Bearer <accessToken>
 ```
 
 ### Create User (Admin)
+
 ```bash
 POST /api/v1/users
 Authorization: Bearer <accessToken>
@@ -106,6 +112,7 @@ Content-Type: application/json
 ## Categories
 
 ### List Categories
+
 ```bash
 GET /api/v1/categories?page=1&limit=100&includeCounts=true
 Authorization: Bearer <accessToken>
@@ -128,6 +135,7 @@ Authorization: Bearer <accessToken>
 ```
 
 ### Create Category (Admin)
+
 ```bash
 POST /api/v1/categories
 Authorization: Bearer <accessToken>
@@ -145,6 +153,7 @@ Content-Type: application/json
 ## Stories
 
 ### List Stories
+
 ```bash
 GET /api/v1/stories?page=1&limit=20&status=published&categoryId=uuid
 Authorization: Bearer <accessToken>
@@ -172,6 +181,7 @@ Authorization: Bearer <accessToken>
 ```
 
 ### Create Story
+
 ```bash
 POST /api/v1/stories
 Authorization: Bearer <accessToken>
@@ -189,6 +199,7 @@ Content-Type: application/json
 ```
 
 ### Publish Story
+
 ```bash
 POST /api/v1/stories/:id/publish
 Authorization: Bearer <accessToken>
@@ -206,6 +217,7 @@ Authorization: Bearer <accessToken>
 ## Attachments
 
 ### Upload File
+
 ```bash
 POST /api/v1/attachments
 Authorization: Bearer <accessToken>
@@ -232,6 +244,7 @@ generateThumbnails: true
 ```
 
 ### List Attachments
+
 ```bash
 GET /api/v1/attachments?page=1&limit=20&category=image&isPublic=true
 Authorization: Bearer <accessToken>
@@ -242,6 +255,7 @@ Authorization: Bearer <accessToken>
 ## Audit Logs (Admin)
 
 ### Search Audit Logs
+
 ```bash
 GET /api/v1/audit?page=1&limit=50&action=CREATE&entityType=Story&userId=uuid
 Authorization: Bearer <accessToken>
@@ -272,6 +286,7 @@ Authorization: Bearer <accessToken>
 ## ACL & Permissions (Admin)
 
 ### List Roles
+
 ```bash
 GET /api/v1/acl/roles
 Authorization: Bearer <accessToken>
@@ -288,6 +303,7 @@ Authorization: Bearer <accessToken>
 ```
 
 ### Assign Role to User
+
 ```bash
 POST /api/v1/acl/users/:userId/roles
 Authorization: Bearer <accessToken>
@@ -304,6 +320,7 @@ Content-Type: application/json
 ## Health Check
 
 ### Check API Health
+
 ```bash
 GET /api/health
 
@@ -333,6 +350,7 @@ GET /api/health
 ### Response Format
 
 #### Success Response
+
 ```json
 {
   "success": true,
@@ -342,6 +360,7 @@ GET /api/health
 ```
 
 #### Error Response
+
 ```json
 {
   "success": false,
@@ -358,6 +377,7 @@ GET /api/health
 ### Authentication Headers
 
 All protected endpoints require:
+
 ```
 Authorization: Bearer <accessToken>
 ```
@@ -385,4 +405,4 @@ For interactive API exploration with request/response schemas and try-it-out fun
 - [API Reference](./API_REFERENCE.md) - High-level API overview
 - [Authentication Module](./features/auth/README.md) - Auth implementation details
 - [ACL Module](./features/acl/README.md) - Access control guide
-- [Testing Guide](./guides/TESTING_APPROACH.md) - API testing examples
+- [Tests](../test/README.md) - how to run and write them

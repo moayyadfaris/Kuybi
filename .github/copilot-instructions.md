@@ -67,14 +67,12 @@ npm run migration:revert
 
 ### Testing ACL Guards
 
-Use provided shell scripts for comprehensive ACL testing:
-
 ```bash
-./test/scripts/quick-acl-test.sh       # Fast validation of core ACL functionality
-./test/scripts/test-acl-guards.sh      # Full guard validation with edge cases
+npm run test:integration -- acl                   # roles, permissions and their cache
+npm run test:integration -- authorization-audit   # who may call which route
 ```
 
-Tests use pre-configured admin token and validate authentication, authorization, and CRUD operations.
+Integration tests erase the database in `.env.test`. See `test/README.md`.
 
 ### Cache Management
 
