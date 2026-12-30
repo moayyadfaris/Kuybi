@@ -52,6 +52,7 @@
     "coverage:check": "node scripts/check-coverage.js",
     "perf:diagnose": "node test/performance/diagnose-api.js",
     "perf:db": "ts-node -r tsconfig-paths/register test/performance/db-performance-check.ts",
+    "perf:load": "node test/performance/load/run.js",
     "perf:artillery": "npx --yes artillery@2.0.34 run test/performance/artillery-load-test.yml",
     "migration:run": "ts-node -r tsconfig-paths/register src/database/scripts/run-migrations.ts",
     "migration:run:prod": "node dist/database/scripts/run-migrations.js",

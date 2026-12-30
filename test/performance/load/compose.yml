@@ -1,0 +1,66 @@
+# The load test's system: both editions as in production, on fixed CPU shares. run.js
+# starts and removes it; nothing is published to the host and nothing is kept.
+name: kuybi-load
+x-common: &common
+  NODE_ENV: production
+  CORS_ORIGIN: https://app.example.com
+  APP_PUBLIC_URL: https://app.example.com
+  DB_HOST: postgres
+  DB_USERNAME: load
+  DB_PASSWORD: ${LOAD_PASSWORD}
+  DB_SSL: 'false'
+  REDIS_HOST: redis
+  OBSERVABILITY_TRACING_ENABLED: 'false'
+  # The loader gives every request the address of another client
+  TRUST_PROXY: '1'
+  THROTTLE_LIMIT: '1000000'
+x-kuybi: &kuybi
+  image: kuybi:load-test
+  environment: &kuybi-env
+    <<: *common
+    DB_NAME: kuybi
+    JWT_SECRET: ${LOAD_SECRET}
+    JWT_KEYS_FILE: /run/keys.json
+    JWT_ACTIVE_KEY: load
+    S3_ACCESS: unused
+    S3_SECRET: unused
+    SMTP_HOST: smtp.invalid
+  volumes: ['${LOAD_DIR}/keys.json:/run/keys.json:ro']
+  cpus: 1
+  mem_limit: 768m
+x-service: &service
+  image: kuybi:load-test
+  environment: &service-env
+    <<: *common
+    DB_NAME: kuybi_service
+    APP_PORT: '4040'
+    KUYBI_URL: http://kuybi:4040
+    KUYBI_ALLOW_HTTP: 'true'
+  cpus: 1
+  mem_limit: 768m
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment: { POSTGRES_USER: load, POSTGRES_PASSWORD: '${LOAD_PASSWORD}', POSTGRES_DB: kuybi }
+    command: postgres -c shared_buffers=256MB -c max_connections=200
+    healthcheck: { test: pg_isready -U load -d kuybi, interval: 1s, retries: 30 }
+    cpus: 4
+    mem_limit: 1g
+  redis:
+    image: redis:7-alpine
+    healthcheck: { test: redis-cli ping, interval: 1s, retries: 30 }
+    cpus: 1
+    mem_limit: 256m
+  kuybi: { <<: *kuybi }
+  # Workers answer no requests; `up --wait` needs a health check of every container
+  kuybi-worker: { <<: *kuybi, command: node dist/worker.js, healthcheck: { test: 'true' } }
+  service: { <<: *service, command: node dist/service/main.js }
+  service-worker:
+    { <<: *service, command: node dist/service/worker.js, healthcheck: { test: 'true' } }
+  loader:
+    image: node:24-alpine
+    volumes: ['./loader.js:/loader.js:ro', '${LOAD_DIR}:/load:ro']
+    command: sleep infinity
+    init: true
+    cpus: 3
+    mem_limit: 512m
