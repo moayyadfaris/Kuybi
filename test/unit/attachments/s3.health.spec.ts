@@ -30,6 +30,14 @@ describe('S3HealthIndicator', () => {
     expect(result.s3).toMatchObject({ status: 'down', error: 'AccessDenied' })
   })
 
+  it.each([true, false])('is checked only when S3 is set up: %s', configured => {
+    const settings = {
+      get: (key: string) => (key === 's3.configured' ? configured : 'assets')
+    } as ConfigService
+
+    expect(new S3HealthIndicator(settings, new HealthIndicatorService()).enabled()).toBe(configured)
+  })
+
   it('reports down when no bucket is configured', async () => {
     const indicator = new S3HealthIndicator(config(undefined), new HealthIndicatorService())
 

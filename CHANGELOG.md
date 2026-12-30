@@ -4,6 +4,15 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
+## Unreleased
+
+**Fixed**
+
+- `/api/health` answered 503 on a fresh install, because it checked S3 with the example keys. It now
+  leaves S3 out until `S3_BUCKET` is set and the example keys are gone; a warning at startup says that
+  uploads will fail. If you relied on the default bucket name, set `S3_BUCKET`, or S3 is no longer
+  checked.
+
 ## 0.1.0 - 2026-12-30
 
 The first tagged version. Documentation: https://kuybi.dev/docs

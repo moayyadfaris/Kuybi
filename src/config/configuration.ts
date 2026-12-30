@@ -8,6 +8,9 @@ export const parseDurationDays = (value: string): number => {
   return Number(match[1]) * UNIT_DAYS[match[2]]
 }
 
+/** The keys .env.example ships with */
+const EXAMPLE_S3_KEYS = ['your-access-key-id', 'your-secret-access-key']
+
 /** Kuybi's settings: the base's, and those of its own features */
 export default () => {
   const base = baseConfiguration({
@@ -17,6 +20,10 @@ export default () => {
     logDir: './logs'
   })
   const defaultBucket = process.env.S3_BUCKET || 'kuybi-dev-attachments'
+  const accessKeyId =
+    process.env.S3_ACCESS || process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID
+  const secretAccessKey =
+    process.env.S3_SECRET || process.env.S3_SECRET_ACCESS_KEY || process.env.AWS_SECRET_ACCESS_KEY
 
   return {
     ...base,
@@ -58,16 +65,17 @@ export default () => {
       }
     },
     s3: {
+      // Someone set it up: a bucket, and not the example's keys. No keys at all is fine: the
+      // AWS default chain provides them. False: uploads fail and /health does not check S3
+      configured:
+        !!process.env.S3_BUCKET &&
+        ![accessKeyId, secretAccessKey].some(key => key && EXAMPLE_S3_KEYS.includes(key)),
       bucket: defaultBucket,
       region: process.env.S3_REGION || 'us-east-1',
       baseUrl: process.env.S3_BASE_URL || `https://${defaultBucket}.s3.amazonaws.com`,
       uploadPrefix: process.env.S3_UPLOAD_PREFIX || 'uploads',
-      accessKeyId:
-        process.env.S3_ACCESS || process.env.S3_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY_ID,
-      secretAccessKey:
-        process.env.S3_SECRET ||
-        process.env.S3_SECRET_ACCESS_KEY ||
-        process.env.AWS_SECRET_ACCESS_KEY,
+      accessKeyId,
+      secretAccessKey,
       // Temporary credentials only; without static keys the AWS default chain is used
       sessionToken: process.env.S3_SESSION_TOKEN || process.env.AWS_SESSION_TOKEN
     },

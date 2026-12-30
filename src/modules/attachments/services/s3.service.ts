@@ -121,6 +121,9 @@ export class S3Service {
       },
       'S3 client initialized'
     )
+    if (this.configService.get<boolean>('s3.configured') === false) {
+      this.logger.warn('File storage is not set up: uploads will fail. Set S3_BUCKET and its keys')
+    }
   }
 
   /**

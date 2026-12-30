@@ -99,8 +99,7 @@ curl -s localhost:4040/api/web/v1/stories | jq '.data.data[0].title'     # "Hell
 | http://localhost:4040/api/docs         | Every endpoint, ready to try (off in production)  |
 | http://localhost:4040/api/health/ready | Whether the API can serve requests                |
 
-File uploads need an S3 bucket (`S3_*` in `.env`). Until you set one, `/api/health`, which checks
-everything, answers 503; the rest of the API works.
+File uploads need an S3 bucket (`S3_*` in `.env`). Everything else works without one.
 
 ## What is included
 
@@ -256,8 +255,7 @@ is written down.
 ## Help and contributing
 
 Questions, bugs and ideas are welcome in [GitHub Issues](https://github.com/moayyadfaris/Kuybi/issues).
-For a larger change, open an issue first, so that we can agree on the direction before you spend time
-on it. Everything CI checks can be run on your machine with the commands above.
+To change the code, start with [CONTRIBUTING.md](./CONTRIBUTING.md).
 
 Kuybi is made by [Moayyad Faris](https://moayyadfaris.com) and licensed under the
 [Apache License 2.0](./LICENSE); see [NOTICE](./NOTICE) for attribution.

@@ -32,9 +32,9 @@ export class S3HealthIndicator extends DependencyCheck {
 
   private readonly logger = new Logger(S3HealthIndicator.name)
 
-  /** Credentials may come from the AWS chain (IAM role): check whenever a bucket is set */
+  /** A fresh install has no S3, and is healthy without it */
   enabled(): boolean {
-    return !!this.bucketName
+    return this.configService.get<boolean>('s3.configured') === true
   }
 
   async isHealthy(key: string): Promise<HealthIndicatorResult> {

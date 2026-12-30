@@ -850,6 +850,10 @@ listed fields.
 GET /api/health
 ```
 
+Checks everything: PostgreSQL, the cache, the queues' Redis, memory, disk, and S3 once it is set up.
+Answers 503 when one of them fails. While S3 still has the keys from `.env.example`, it is left out of
+the answer.
+
 ### Readiness Check
 
 ```http
