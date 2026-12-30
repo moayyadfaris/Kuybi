@@ -83,7 +83,8 @@ npm run update:service -- ../kuybi-service
 ```
 
 It updates the base files you have not edited, and lists the files, packages and migrations
-that need you. `kuybi.json` records which version you have.
+that need you. Add `--preview` to change nothing yet. A file that both you and Kuybi changed is
+listed until you add `--resolved <file>`. `kuybi.json` records which version you have.
 
 ## License
 

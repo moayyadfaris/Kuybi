@@ -12,6 +12,14 @@ are listed under **Before you upgrade**.
   leaves S3 out until `S3_BUCKET` is set and the example keys are gone; a warning at startup says that
   uploads will fail. If you relied on the default bucket name, set `S3_BUCKET`, or S3 is no longer
   checked.
+- `npm run update:service` told you only once about a file that both you and Kuybi had changed, or about
+  a package to update. It now does so at every update, until you make the change or add
+  `--resolved <file or package>`. If you ran an update with an earlier version and are not sure that
+  you added everything, compare the files it lists as edited with Kuybi's.
+
+**Added**
+
+- `npm run update:service -- ../orders --preview` shows what an update would do and changes nothing.
 
 ## 0.1.0 - 2026-12-30
 

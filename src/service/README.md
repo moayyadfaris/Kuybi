@@ -26,7 +26,17 @@ npm run update:service -- ../orders
 ```
 
 This replaces base files that you have not edited. It lists the ones you have, together with
-changed packages and tables, and leaves those to you. Nothing is committed for you.
+changed packages and tables, and leaves those to you. Nothing is committed for you. Add
+`--preview` to see the list without changing anything.
+
+A file that both you and Kuybi changed is listed at every update, with the command that shows
+Kuybi's changes. Add them by hand, say so, and commit both together:
+
+```bash
+npm run update:service -- ../orders --resolved src/core/cache/cache.module.ts
+```
+
+The same works with the name of a package, if you want to keep your own version of it.
 
 ### If your service is a copy of Kuybi with modules removed
 

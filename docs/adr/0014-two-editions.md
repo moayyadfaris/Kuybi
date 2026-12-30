@@ -37,6 +37,7 @@ deleted would drift from Kuybi, and a separate package would need its own releas
 - Services know a user's id, email and roles from the token, nothing else. Anything more
   has to be asked from Kuybi.
 - A service that edits its copy of the base has to merge later changes to those files by hand.
+  `update:service` lists such a file until someone marks it as resolved.
 - Kuybi's build also contains Kuybi Service (`dist/service`). It is not started from there
   unless asked to.
 

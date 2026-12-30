@@ -180,24 +180,137 @@ describe('update:service', () => {
     expect(git(service, 'status', '--porcelain')).toBe('')
   })
 
-  it('never overwrites an edited file, and reports each change of Kuybi to it once', () => {
-    change(FORMAT, '// ours', service)
-    commit(service)
-    expect(update().output).toMatch(/left alone:\n {2}src\/shared\/format\.ts/)
+  describe('a file changed in both', () => {
+    const CONFLICT = /CHANGED IN BOTH.*\n {2}src\/shared\/format\.ts/
+    const resolve = (...names: string[]) => update(...names.flatMap(name => ['--resolved', name]))
+    let first: string
 
-    change(FORMAT, '// theirs')
+    beforeEach(() => {
+      first = git(kuybi, 'rev-parse', 'HEAD')
+      change(FORMAT, '// ours', service)
+      commit(service)
+      change(FORMAT, '// theirs')
+      commit(kuybi)
+    })
+
+    it('is never overwritten, and is reported until it is resolved', () => {
+      expect(update().output).toMatch(CONFLICT)
+      expect(text(service, FORMAT)).toBe('export const format = 1\n// ours\n')
+      put(service, 'src/mine.ts', '// unrelated\n')
+      commit(service)
+      expect(update().output).toMatch(CONFLICT)
+      expect(git(service, 'status', '--porcelain')).toBe('')
+
+      // Merged by hand, and said so before committing
+      change(FORMAT, '// theirs', service)
+      expect(resolve(FORMAT).ok).toBe(true)
+      commit(service)
+      const { output } = update()
+      expect(output).toContain('Nothing to update')
+      expect(output).toMatch(/left alone:\n {2}src\/shared\/format\.ts/)
+      expect(git(service, 'status', '--porcelain')).toBe('')
+    })
+
+    it('shows everything since the version the service has, also after another update', () => {
+      update()
+      commit(service)
+      change(FORMAT, '// theirs again')
+      change(CACHE, '// fixed')
+      const latest = commit(kuybi)
+      const { output } = update()
+      expect(output).toMatch(CONFLICT)
+      expect(output).toContain(`diff ${first.slice(0, 7)} ${latest.slice(0, 7)} -- ${FORMAT}`)
+      expect(text(service, CACHE)).toContain('// fixed')
+    })
+
+    it('is reported again when Kuybi changed it after the report that was resolved', () => {
+      update()
+      commit(service)
+      change(FORMAT, '// not reported yet')
+      commit(kuybi)
+      resolve(FORMAT)
+      commit(service)
+      expect(update().output).toMatch(CONFLICT)
+    })
+
+    it('needs no word when the service takes the version of Kuybi', () => {
+      update()
+      put(service, FORMAT, text(kuybi, FORMAT))
+      commit(service)
+      expect(update().output).not.toContain(FORMAT)
+      expect(text(service, 'kuybi.json')).not.toContain('unresolved')
+    })
+
+    it('is updated when the service drops its own change', () => {
+      update()
+      put(service, FORMAT, 'export const format = 1\n')
+      commit(service)
+      expect(update().output).toMatch(/Updated:\n {2}src\/shared\/format\.ts/)
+      expect(text(service, FORMAT)).toContain('// theirs')
+    })
+
+    it('can be a file that Kuybi removed', () => {
+      rmSync(join(kuybi, FORMAT))
+      commit(kuybi)
+      expect(update().output).toMatch(CONFLICT)
+      commit(service)
+      expect(update().output).toMatch(CONFLICT)
+      resolve(FORMAT)
+      commit(service)
+      expect(update().output).not.toContain(FORMAT)
+      expect(existsSync(join(service, FORMAT))).toBe(true)
+    })
+
+    it('is only resolved by its exact name', () => {
+      update()
+      commit(service)
+      expect(resolve(FORMAT, 'src/shared/typo.ts')).toEqual({
+        ok: false,
+        output: expect.stringContaining('src/shared/typo.ts')
+      })
+      expect(git(service, 'status', '--porcelain')).toBe('')
+      expect(update().output).toMatch(CONFLICT)
+    })
+  })
+
+  it('reports a package until it is changed or resolved', () => {
+    const packages = JSON.parse(text(kuybi, 'package.json'))
+    packages.dependencies.ioredis = '^99.0.0'
+    put(kuybi, 'package.json', JSON.stringify(packages))
+    change(CACHE, '// uses it')
     commit(kuybi)
+    update()
     commit(service)
-    const { output } = update()
-    expect(output).toMatch(/CHANGED IN BOTH.*\n {2}src\/shared\/format\.ts/)
-    expect(text(service, FORMAT)).toBe('export const format = 1\n// ours\n')
-    commit(service)
-    expect(update().output).not.toContain('CHANGED IN BOTH')
+    expect(update().output).toContain('"ioredis@^99.0.0"')
 
-    // The same change made by hand: no difference is left
-    put(service, FORMAT, text(kuybi, FORMAT))
+    const own = JSON.parse(text(service, 'package.json'))
+    own.dependencies.ioredis = '^99.0.0'
+    put(service, 'package.json', JSON.stringify(own))
     commit(service)
-    expect(update().output).not.toContain(FORMAT)
+    expect(update().output).toContain('Nothing to update')
+    expect(git(service, 'status', '--porcelain')).toBe('')
+
+    own.dependencies.ioredis = '^98.0.0'
+    put(service, 'package.json', JSON.stringify(own))
+    commit(service)
+    expect(update().output).toContain('"ioredis@^99.0.0"')
+    expect(update('--resolved', 'ioredis').ok).toBe(true)
+    commit(service)
+    expect(update().output).toContain('Nothing to update')
+  })
+
+  it('previews an update without changing anything', () => {
+    change(FORMAT, '// fixed')
+    rmSync(join(kuybi, 'src/core/old.ts'))
+    commit(kuybi)
+    put(service, 'src/mine.ts', '// not committed\n')
+
+    const { ok, output } = update('--preview')
+    expect(ok).toBe(true)
+    expect(output).toContain('nothing was changed')
+    expect(output).toContain(FORMAT)
+    expect(output).toContain('src/core/old.ts')
+    expect(git(service, 'status', '--porcelain')).toBe('?? src/mine.ts')
   })
 
   it('keeps a file the service deleted deleted, and one it added itself', () => {

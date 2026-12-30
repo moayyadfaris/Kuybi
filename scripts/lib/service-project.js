@@ -96,7 +96,7 @@ function readManifest(project) {
     throw new UserError(`${project} has no readable ${MANIFEST}: was it made by create:service?`)
   }
   if (manifest.format !== 1) throw new UserError(`${MANIFEST} has an unknown format`)
-  const outside = Object.keys(manifest.files).find(
+  const outside = Object.keys({ ...manifest.files, ...manifest.unresolved }).find(
     file =>
       path.posix.normalize(file) !== file || !BASE_DIRS.some(dir => file.startsWith(`${dir}/`))
   )
@@ -123,6 +123,51 @@ function planUpdate(delivered, current, latest) {
   return plan
 }
 
+/** `items` with this value, or without the item when there is no value */
+const withValue = (items, name, value) => {
+  const { [name]: _, ...others } = items
+  return value === undefined ? others : { ...others, [name]: value }
+}
+
+/**
+ * What the service records after an update. For what still needs a person it keeps the old
+ * checksum or version, so that the next update reports it again. `unresolved` says since
+ * which Kuybi commit a file waits, and which version of it was reported.
+ */
+function nextManifest(before, after, { conflicts, packages }) {
+  const next = { ...after }
+  const unresolved = {}
+  for (const file of conflicts) {
+    next.files = withValue(next.files, file, before.files[file])
+    const since = before.unresolved?.[file]?.since ?? before.commit
+    unresolved[file] = { since, reported: after.files[file] ?? null }
+  }
+  for (const { name } of packages) {
+    next.packages = withValue(next.packages, name, before.packages[name])
+  }
+  return conflicts.length ? { ...next, unresolved } : next
+}
+
+/** Records that a person dealt with these files and packages */
+function resolveItems(manifest, names, packages) {
+  const unknown = names.filter(name => !manifest.unresolved?.[name] && !packages[name])
+  if (unknown.length) {
+    throw new UserError(
+      `Not waiting for you: ${unknown.join(', ')}. Run the update first, and use the names it lists`
+    )
+  }
+  return names.reduce((current, name) => {
+    const waiting = current.unresolved?.[name]
+    if (!waiting) {
+      return { ...current, packages: withValue(current.packages, name, packages[name]) }
+    }
+    const { unresolved, ...rest } = current
+    const left = withValue(unresolved, name)
+    const files = withValue(current.files, name, waiting.reported ?? undefined)
+    return { ...rest, files, ...(Object.keys(left).length ? { unresolved: left } : {}) }
+  }, manifest)
+}
+
 module.exports = {
   baseFiles,
   checksum,
@@ -130,10 +175,12 @@ module.exports = {
   git,
   importedPackages,
   manifestFor,
+  nextManifest,
   packagesFor,
   planUpdate,
   readManifest,
   repositoryFiles,
+  resolveItems,
   UserError,
   writeManifest
 }
