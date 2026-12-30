@@ -11,7 +11,7 @@
 Fixes only. Someone on v0.1.0 should be able to upgrade without reading more than the changelog.
 
 - [x] **Service updates keep reporting open work.** A file changed on both sides, or a package to update, is listed until it is done or marked with `--resolved`. `--preview` changes nothing. (`c08e276`)
-- [ ] **Idempotency survives a crash (A14).** Today the outcome is stored after the business transaction. A crash in between lets a retry do the work again once the lease expires, for example create a second story. Store the outcome in the same transaction. Write the failing crash test first, and record the decision in an ADR: it touches every `@Idempotent` route.
+- [ ] **A repeated request never does the work twice (A14).** If the answer fails after the work was saved, a repeat with the same key creates a second story, even without a crash. The fix is in the [design](docs/planning/IDEMPOTENT_WORK_DESIGN.md), which waits for approval.
 - [ ] **Automatic fresh-install test in CI.** From `.env.example`: migrate, seed in the README's order, start the built API, then check that `/api/health` answers 200 without S3 and 503 with S3 set up but failing. Tested by hand on 31 December.
 - [ ] **Release.** Wait for green CI on `main`. Tag, publish the notes, then update the website's snapshot and its pages about health checks and service updates.
 
