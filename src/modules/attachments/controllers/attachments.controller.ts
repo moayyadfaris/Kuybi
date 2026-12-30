@@ -127,9 +127,7 @@ export class AttachmentsController {
 
     const useAsync = body.async ?? this.asyncByDefault
 
-    const result = useAsync
-      ? await this.attachmentService.uploadAttachmentAsync(file, body, userId)
-      : await this.attachmentService.uploadAttachment(file, body, userId)
+    const result = await this.attachmentService.upload(file, body, userId, { async: useAsync })
 
     return {
       attachment: result,
@@ -189,13 +187,12 @@ export class AttachmentsController {
     for (let i = 0; i < files.length; i += BULK_CONCURRENCY) {
       results.push(
         ...(await Promise.allSettled(
-          files
-            .slice(i, i + BULK_CONCURRENCY)
-            .map(file =>
-              useAsync
-                ? this.attachmentService.uploadAttachmentAsync(file, body, userId)
-                : this.attachmentService.uploadAttachment(file, body, userId)
-            )
+          files.slice(i, i + BULK_CONCURRENCY).map((file, offset) =>
+            this.attachmentService.upload(file, body, userId, {
+              async: useAsync,
+              name: `file-${i + offset}`
+            })
+          )
         ))
       )
     }

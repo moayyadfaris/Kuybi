@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
-import { Brackets, DeepPartial, Repository } from 'typeorm'
+import { Brackets, DeepPartial, EntityManager, Repository } from 'typeorm'
 
 import type { RecordScope } from '@modules/acl'
 
@@ -134,7 +134,9 @@ export class PostContentRepository extends BaseRepository<PostContent> {
     entry: DeepPartial<PostContent> & { postTypeId: string },
     uniqueFields: string[],
     /** For an update: the version it was made against (stale otherwise) */
-    expectedVersion?: number
+    expectedVersion?: number,
+    /** Runs in the same transaction, after the entry was saved */
+    afterSave?: (manager: EntityManager, id: string) => Promise<void>
   ): Promise<{ saved?: PostContent; conflicts: string[]; stale?: boolean }> {
     const fieldData = (entry.fieldData ?? {}) as Record<string, unknown>
     const checked = uniqueFields.filter(name => !isEmpty(fieldData[name]))
@@ -168,7 +170,9 @@ export class PostContentRepository extends BaseRepository<PostContent> {
           if (!row || row.version !== expectedVersion) return { conflicts, stale: true }
           entry.version = row.version + 1
         }
-        return { saved: await manager.save(PostContent, entry), conflicts }
+        const saved = await manager.save(PostContent, entry)
+        await afterSave?.(manager, saved.id)
+        return { saved, conflicts }
       },
       { touched: entry.id ? [entry.id] : [] }
     )

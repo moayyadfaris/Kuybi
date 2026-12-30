@@ -8,6 +8,8 @@ import { Action } from '@modules/acl'
 import { CountryRepository } from '@modules/countries'
 import { User } from '@modules/users/entities'
 
+import { IdempotentWork, type SaveReference } from '@core/idempotency'
+
 import {
   CreateStoryDto,
   StoryFilterDto,
@@ -45,16 +47,30 @@ export class StoriesService {
     private readonly versionService: StoryVersionService,
     private readonly accessPolicy: StoryAccessPolicy,
     private readonly metrics: StoryMetrics,
-    private readonly countryRepository: CountryRepository
+    private readonly countryRepository: CountryRepository,
+    private readonly idempotentWork: IdempotentWork
   ) {
     this.logger.setContext(StoriesService.name)
   }
 
   /**
    * Lookups and validation run first; the story row and its tag/category links are then
-   * written in one transaction, which clears the story caches once it commits.
+   * written in one transaction, which clears the story caches once it commits. A repeat with
+   * the same Idempotency-Key gets the story that was created, without the checks.
    */
-  async create(createStoryDto: CreateStoryDto, currentUser: User): Promise<Story> {
+  create(createStoryDto: CreateStoryDto, currentUser: User): Promise<Story> {
+    return this.idempotentWork.once<Story, number>(
+      'story',
+      save => this.createOnce(createStoryDto, currentUser, save),
+      id => this.findOne(id, { bypassCache: true })
+    )
+  }
+
+  private async createOnce(
+    createStoryDto: CreateStoryDto,
+    currentUser: User,
+    save: SaveReference<number>
+  ): Promise<Story> {
     const userId = currentUser.id
     const { categoryIds, tagIds, tags, ...storyData } = createStoryDto
     storyData.status = storyData.status ?? StoryStatus.DRAFT
@@ -89,7 +105,9 @@ export class StoriesService {
           categories,
           tags: resolvedTags
         })
-        return (await manager.save(story)).id
+        const { id } = await manager.save(story)
+        await save(manager, id)
+        return id
       },
       { touched: [] }
     )

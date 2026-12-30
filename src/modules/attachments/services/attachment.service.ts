@@ -11,6 +11,7 @@ import { PinoLogger } from 'nestjs-pino'
 import { Action } from '@modules/acl'
 import { User } from '@modules/users/entities'
 
+import { IdempotentWork, type SaveReference } from '@core/idempotency'
 import { OutboxService } from '@core/outbox'
 
 import {
@@ -56,15 +57,42 @@ export class AttachmentService {
     private readonly presenter: AttachmentPresenter,
     private readonly logger: PinoLogger,
     private readonly outbox: OutboxService,
-    private readonly visibility: AttachmentVisibilityService
+    private readonly visibility: AttachmentVisibilityService,
+    private readonly idempotentWork: IdempotentWork
   ) {
     this.logger.setContext(AttachmentService.name)
   }
 
-  async uploadAttachment(
+  /**
+   * Stores one uploaded file, in the request or (`async`) with the worker processing it.
+   * Once for each Idempotency-Key and `name`, which tells the files of a bulk upload apart:
+   * a repeat gets the attachment that was created, without storing the file again.
+   */
+  upload(
     file: MulterFile,
     dto: UploadAttachmentDto,
-    userId: string
+    userId: string,
+    { async = false, name = 'file' } = {}
+  ): Promise<AttachmentResponseDto> {
+    return this.idempotentWork.once<AttachmentResponseDto, string>(
+      name,
+      save =>
+        async
+          ? this.uploadAttachmentAsync(file, dto, userId, save)
+          : this.uploadAttachment(file, dto, userId, save),
+      async id => {
+        const attachment = await this.attachmentRepository.findFresh(id)
+        if (!attachment || attachment.deletedAt) throw new NotFoundException('Attachment not found')
+        return this.presenter.present(attachment)
+      }
+    )
+  }
+
+  private async uploadAttachment(
+    file: MulterFile,
+    dto: UploadAttachmentDto,
+    userId: string,
+    save: SaveReference<string>
   ): Promise<AttachmentResponseDto> {
     const validationResult = await this.fileValidationService.validateFile(file)
     if (!validationResult.isValid) {
@@ -118,7 +146,7 @@ export class AttachmentService {
       : { metadata: {} as AttachmentMetadata, thumbnailPath: undefined }
     const storedMimeType = prepared?.contentType ?? file.mimetype
 
-    const attachment = await this.attachmentRepository.create({
+    const row = {
       userId,
       originalName: file.originalname,
       mimeType: storedMimeType,
@@ -133,7 +161,15 @@ export class AttachmentService {
       securityStatus: 'completed',
       thumbnailPath,
       metadata
-    } as Partial<Attachment>)
+    } as Partial<Attachment>
+    const attachment = await this.attachmentRepository.transaction(
+      async manager => {
+        const attachment = await manager.save(manager.create(Attachment, row))
+        await save(manager, attachment.id)
+        return attachment
+      },
+      { touched: [] }
+    )
 
     return this.presenter.present(attachment)
   }
@@ -142,10 +178,11 @@ export class AttachmentService {
    * Stores the upload now and processes an image in the worker: the row and its job are
    * written together (outbox), and the raw image stays private until processed
    */
-  async uploadAttachmentAsync(
+  private async uploadAttachmentAsync(
     file: MulterFile,
     dto: UploadAttachmentDto,
-    userId: string
+    userId: string,
+    save: SaveReference<string>
   ): Promise<AttachmentResponseDto> {
     const validationResult = await this.fileValidationService.validateFile(file)
     if (!validationResult.isValid) {
@@ -224,6 +261,7 @@ export class AttachmentService {
           manager
         )
       }
+      await save(manager, attachment.id)
       return attachment
     })
 

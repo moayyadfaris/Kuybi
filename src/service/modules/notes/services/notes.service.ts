@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common'
 import { EntityManager } from 'typeorm'
 
 import { Action, asSubject, recordScope } from '@core/authorization'
+import { IdempotentWork } from '@core/idempotency'
 import { OutboxService } from '@core/outbox'
 import { ServiceAbilities, ServiceUser } from '@core/service-auth'
 
@@ -19,17 +20,25 @@ export class NotesService {
   constructor(
     private readonly notes: NoteRepository,
     private readonly abilities: ServiceAbilities,
-    private readonly outbox: OutboxService
+    private readonly outbox: OutboxService,
+    private readonly idempotentWork: IdempotentWork
   ) {}
 
+  /** Once for each Idempotency-Key: a repeat gets the note that the first request saved */
   create(dto: CreateNoteDto, user: ServiceUser): Promise<Note> {
-    return this.notes.transaction(
-      async manager => {
-        const note = await manager.save(Note, { ...dto, userId: user.id, wordCount: null })
-        await this.countWords(note.id, manager)
-        return note
-      },
-      { touched: [] }
+    return this.idempotentWork.once<Note, string>(
+      'note',
+      save =>
+        this.notes.transaction(
+          async manager => {
+            const note = await manager.save(Note, { ...dto, userId: user.id, wordCount: null })
+            await this.countWords(note.id, manager)
+            await save(manager, note.id)
+            return note
+          },
+          { touched: [] }
+        ),
+      id => this.get(id, user)
     )
   }
 

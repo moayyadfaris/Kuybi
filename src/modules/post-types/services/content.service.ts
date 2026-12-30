@@ -11,6 +11,8 @@ import { slugify, uniqueSlug } from '@shared/utils/slug.util'
 
 import { User } from '@modules/users/entities'
 
+import { IdempotentWork, type SaveReference } from '@core/idempotency'
+
 import { FieldDefinition } from '../entities/field-definition.entity'
 import { PostContent } from '../entities/post-content.entity'
 import { PostType } from '../entities/post-type.entity'
@@ -46,7 +48,8 @@ export class ContentService {
     private readonly postTypesService: PostTypesService,
     private readonly fieldDefinitionsService: FieldDefinitionsService,
     private readonly fieldValidationService: FieldValidationService,
-    private readonly accessPolicy: ContentAccessPolicy
+    private readonly accessPolicy: ContentAccessPolicy,
+    private readonly idempotentWork: IdempotentWork
   ) {}
 
   /** The post type behind a content route; an inactive one exists only for editors */
@@ -58,7 +61,21 @@ export class ContentService {
     return postType
   }
 
-  async create(postType: PostType, data: ContentInput & { title: string }, author: User) {
+  /** Once for each Idempotency-Key: a repeat gets the entry that was created, without the checks */
+  create(postType: PostType, data: ContentInput & { title: string }, author: User) {
+    return this.idempotentWork.once<PostContent, string>(
+      'entry',
+      save => this.createOnce(postType, data, author, save),
+      id => this.findOfType(postType, id)
+    )
+  }
+
+  private async createOnce(
+    postType: PostType,
+    data: ContentInput & { title: string },
+    author: User,
+    save: SaveReference<string>
+  ): Promise<PostContent> {
     const status = data.status ?? ContentStatus.DRAFT
     const entry = { postTypeId: postType.id, authorId: author.id, status }
     this.accessPolicy.assertCanCreate(author, entry)
@@ -88,7 +105,8 @@ export class ContentService {
           scheduledAt: data.scheduledAt,
           createdBy: author.id
         },
-        fields
+        fields,
+        { afterSave: save }
       )
     } catch (error) {
       // Another entry took the slug since the check
@@ -234,13 +252,14 @@ export class ContentService {
   private async saveUnique(
     entry: Partial<PostContent> & { postTypeId: string },
     fields: FieldDefinition[],
-    options: { expectedVersion?: number } = {}
+    options: { expectedVersion?: number; afterSave?: SaveReference<string> } = {}
   ): Promise<PostContent> {
     const unique = fields.filter(field => field.isUnique).map(field => field.name)
     const { saved, conflicts, stale } = await this.postContentRepository.saveUnlessDuplicate(
       entry,
       unique,
-      options.expectedVersion
+      options.expectedVersion,
+      options.afterSave
     )
     // Changed (or deleted) since it was read
     if (stale) throw versionConflict('entry')

@@ -10,6 +10,7 @@ import { PinoLogger } from 'nestjs-pino'
 
 import { User } from '@modules/users/entities'
 
+import { IdempotentWork, type SaveReference } from '@core/idempotency'
 import { OutboxService } from '@core/outbox'
 
 import { AttachmentResponseDto, InitiateUploadDto, InitiateUploadResponseDto } from '../dto'
@@ -69,11 +70,16 @@ export class DirectUploadService {
     private readonly s3Service: S3Service,
     private readonly outbox: OutboxService,
     private readonly logger: PinoLogger,
-    private readonly visibility: AttachmentVisibilityService
+    private readonly visibility: AttachmentVisibilityService,
+    private readonly idempotentWork: IdempotentWork
   ) {
     this.logger.setContext(DirectUploadService.name)
   }
 
+  /**
+   * Once for each Idempotency-Key: a repeat after a failure gets a new upload link for the
+   * attachment that was created
+   */
   async initiate(dto: InitiateUploadDto, user: User): Promise<InitiateUploadResponseDto> {
     const declared = { originalname: dto.originalName, mimetype: dto.mimeType, size: dto.size }
     const validation = this.fileValidation.validateDeclaredFile(declared)
@@ -81,30 +87,17 @@ export class DirectUploadService {
       throw new BadRequestException('File validation failed: ' + validation.errors.join(', '))
     }
 
-    const key = this.s3Service.generateKey(user.id, dto.originalName, dto.category)
-    const uploadKey = `${UPLOAD_KEY_PREFIX}/${key}`
-    const metadata: DirectUploadMetadata = {
-      processingStatus: 'awaiting_upload',
-      generateThumbnails: dto.generateThumbnails !== false,
-      uploadKey
-    }
-    const attachment = await this.attachmentRepository.transaction(manager =>
-      manager.save(
-        manager.create(Attachment, {
-          userId: user.id,
-          originalName: dto.originalName,
-          mimeType: dto.mimeType,
-          size: dto.size,
-          path: key,
-          category: dto.category,
-          description: dto.description,
-          tags: dto.tags ?? [],
-          isPublic: this.visibility.resolveRequested(dto.category, dto.isPublic),
-          securityStatus: PENDING,
-          metadata
-        } as Partial<Attachment>)
-      )
+    const attachment = await this.idempotentWork.once<Attachment, string>(
+      'attachment',
+      save => this.createPending(dto, user, save),
+      async id => {
+        const created = await this.attachmentRepository.findFresh(id)
+        if (!created || created.deletedAt) throw new NotFoundException('Upload not found')
+        return created
+      }
     )
+    const { uploadKey } = attachment.metadata as unknown as DirectUploadMetadata
+    if (!uploadKey) throw new NotFoundException('Upload not found') // completed since
 
     const upload = await this.s3Service.createPresignedUpload({
       key: uploadKey,
@@ -122,6 +115,40 @@ export class DirectUploadService {
       upload: { method: 'POST', ...upload },
       expiresAt: new Date(Date.now() + UPLOAD_URL_TTL_SECONDS * 1000)
     }
+  }
+
+  /** The row of a file that the client has yet to upload */
+  private createPending(
+    dto: InitiateUploadDto,
+    user: User,
+    save: SaveReference<string>
+  ): Promise<Attachment> {
+    const key = this.s3Service.generateKey(user.id, dto.originalName, dto.category)
+    const uploadKey = `${UPLOAD_KEY_PREFIX}/${key}`
+    const metadata: DirectUploadMetadata = {
+      processingStatus: 'awaiting_upload',
+      generateThumbnails: dto.generateThumbnails !== false,
+      uploadKey
+    }
+    return this.attachmentRepository.transaction(async manager => {
+      const attachment = await manager.save(
+        manager.create(Attachment, {
+          userId: user.id,
+          originalName: dto.originalName,
+          mimeType: dto.mimeType,
+          size: dto.size,
+          path: key,
+          category: dto.category,
+          description: dto.description,
+          tags: dto.tags ?? [],
+          isPublic: this.visibility.resolveRequested(dto.category, dto.isPublic),
+          securityStatus: PENDING,
+          metadata
+        } as Partial<Attachment>)
+      )
+      await save(manager, attachment.id)
+      return attachment
+    })
   }
 
   async complete(id: string, user: User): Promise<AttachmentResponseDto> {

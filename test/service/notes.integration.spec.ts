@@ -1,5 +1,8 @@
 /** The example feature over real HTTP, PostgreSQL and Redis, with its worker */
+import { NoteRepository } from '@service/modules/notes/repositories/note.repository'
 import { randomUUID } from 'node:crypto'
+
+import { IdempotencyService } from '@core/idempotency'
 
 import { Person, ServiceApp, startService } from './service-app'
 
@@ -108,6 +111,38 @@ describe('Notes', () => {
     const first = await send().expect(201)
     const second = await send().expect(201)
     expect(second.body.data.id).toBe(first.body.data.id)
+  })
+
+  it('creates it once also when the answer failed after the note was saved', async () => {
+    const send = (key: string) => as(ann).post({ title: key, body: '' }).set('Idempotency-Key', key)
+    const saved = async (title: string) =>
+      (await service.dataSource.query('SELECT id FROM notes WHERE title = $1', [title])).map(
+        (row: { id: string }) => row.id
+      )
+
+    // A 500 after the commit
+    const transaction = NoteRepository.prototype.transaction
+    jest.spyOn(NoteRepository.prototype, 'transaction').mockImplementationOnce(async function (
+      this: NoteRepository,
+      ...args
+    ) {
+      await transaction.apply(this, args)
+      throw new Error('connection lost')
+    } as typeof transaction)
+    await send('failed').expect(500)
+    const afterFailure = await send('failed').expect(201)
+    expect(await saved('failed')).toEqual([afterFailure.body.data.id])
+
+    // The process died before it stored the outcome
+    const complete = jest.spyOn(IdempotencyService.prototype, 'complete')
+    complete.mockRejectedValue(new Error('gone'))
+    await send('died').expect(201)
+    complete.mockRestore()
+    await service.dataSource.query(
+      `UPDATE idempotency_keys SET "lockedAt" = now() - interval '2 minutes' WHERE key = 'died'`
+    )
+    const afterDeath = await send('died').expect(201)
+    expect(await saved('died')).toEqual([afterDeath.body.data.id])
   })
 
   it('is ready once it has the keys of Kuybi', async () => {
