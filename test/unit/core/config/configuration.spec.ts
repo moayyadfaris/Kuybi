@@ -1,4 +1,9 @@
 import configuration from '@app/config/configuration'
+import { parse } from 'dotenv'
+import { readFileSync } from 'fs'
+import { join } from 'path'
+
+const root = join(__dirname, '../../../..')
 
 describe('configuration: app.publicUrl', () => {
   const saved = process.env.APP_PUBLIC_URL
@@ -78,5 +83,56 @@ describe('configuration: settings that used to be ignored', () => {
   it('reads the security contact from EMAIL_SECURITY', () => {
     process.env.EMAIL_SECURITY = 'security@kuybi.com'
     expect(configuration().email.securityEmail).toBe('security@kuybi.com')
+  })
+})
+
+describe('configuration: email.smtp.configured', () => {
+  const saved = { ...process.env }
+  afterEach(() => {
+    process.env = { ...saved }
+  })
+  const configured = (settings: Record<string, string>) => {
+    for (const key of ['SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD']) delete process.env[key]
+    Object.assign(process.env, settings)
+    return configuration().email.smtp.configured
+  }
+  const example = parse(readFileSync(join(root, '.env.example')))
+  const { SMTP_HOST, SMTP_USER, SMTP_PASSWORD } = example
+
+  it.each([
+    ['the example settings', { SMTP_HOST, SMTP_USER, SMTP_PASSWORD }],
+    ['only the example password left', { SMTP_HOST, SMTP_USER: 'me@site.test', SMTP_PASSWORD }],
+    ['no settings', {}]
+  ])('is false with %s', (_case, settings) => {
+    expect(configured(settings)).toBe(false)
+  })
+
+  it.each([
+    [
+      'a login for the example server',
+      { SMTP_HOST, SMTP_USER: 'me@site.test', SMTP_PASSWORD: 'x' }
+    ],
+    // A mail catcher ignores the login, so people leave the example's in place
+    ['a local mail catcher', { SMTP_HOST: 'localhost', SMTP_USER, SMTP_PASSWORD }],
+    ['a server without a login', { SMTP_HOST: 'mail.internal' }],
+    ['a login for the default test inbox', { SMTP_USER: 'inbox', SMTP_PASSWORD: 'x' }]
+  ])('is true with %s', (_case, settings) => {
+    expect(configured(settings)).toBe(true)
+  })
+})
+
+describe('configuration: sentry.release', () => {
+  const saved = process.env.SENTRY_RELEASE
+  afterEach(() => {
+    if (saved === undefined) delete process.env.SENTRY_RELEASE
+    else process.env.SENTRY_RELEASE = saved
+  })
+
+  it('is the version in package.json, unless SENTRY_RELEASE is set', () => {
+    const { version } = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
+    delete process.env.SENTRY_RELEASE
+    expect(configuration().sentry.release).toBe(`kuybi-nest@${version}`)
+    process.env.SENTRY_RELEASE = 'abc123'
+    expect(configuration().sentry.release).toBe('abc123')
   })
 })

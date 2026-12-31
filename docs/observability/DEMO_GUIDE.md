@@ -23,6 +23,8 @@ docker ps | grep kuybi
 
 ### 3. Start Application
 
+Set `OBSERVABILITY_TRACING_ENABLED=true` in `.env` first.
+
 ```bash
 npm run start:dev
 # Wait for: "OpenTelemetry SDK started successfully"
@@ -325,7 +327,7 @@ docker-compose -f docker-compose.observability.yml up -d
 ```bash
 # Check OTel is enabled
 grep OBSERVABILITY_TRACING_ENABLED .env
-# Should be: true
+# Should be: true (.env.example has false)
 
 # Check app logs
 npm run start:dev | grep OpenTelemetry

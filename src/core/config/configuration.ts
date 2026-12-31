@@ -1,5 +1,7 @@
 import { isLocalEnvironment } from '@shared/utils/environment'
 import { parseTrustProxy } from '@shared/utils/request.util'
+import { readFileSync } from 'fs'
+import { join } from 'path'
 
 import { DEFAULT_BCRYPT_ROUNDS } from '../security/password-hasher'
 
@@ -23,6 +25,35 @@ const parseList = (value: string | undefined, fallback: string[]): string[] => {
     .split(',')
     .map(entry => entry.trim())
     .filter(Boolean)
+}
+
+/** The mail settings .env.example ships with */
+const EXAMPLE_SMTP = {
+  host: 'smtp.gmail.com',
+  user: 'your-email@gmail.com',
+  password: 'your-app-password'
+}
+
+/**
+ * Someone set up mail: a server that is not the example's, or a login of their own for it.
+ * The example login is fine for another host, because a mail catcher ignores it.
+ */
+function isSmtpConfigured({ SMTP_HOST, SMTP_USER, SMTP_PASSWORD } = process.env): boolean {
+  // The default test inbox needs a login
+  if (!SMTP_HOST) return !!SMTP_USER
+  return (
+    SMTP_HOST !== EXAMPLE_SMTP.host ||
+    (SMTP_USER !== EXAMPLE_SMTP.user && SMTP_PASSWORD !== EXAMPLE_SMTP.password)
+  )
+}
+
+/** The application's own version; it is started from its project folder */
+function packageVersion(): string {
+  try {
+    return JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')).version
+  } catch {
+    return 'unknown'
+  }
 }
 
 /** What differs between applications built on this base; the environment wins over all of it */
@@ -161,6 +192,8 @@ export function baseConfiguration(defaults: AppDefaults) {
       supportEmail: process.env.EMAIL_SUPPORT || 'support@kuybi.dev',
       securityEmail: process.env.EMAIL_SECURITY || 'security@kuybi.dev',
       smtp: {
+        // False: the mail server is never contacted, and sending fails with the reason
+        configured: isSmtpConfigured(),
         host: process.env.SMTP_HOST || 'smtp.ethereal.email',
         port: parseInt(process.env.SMTP_PORT || '587', 10),
         secure: parseBoolean(process.env.SMTP_SECURE, false),
@@ -188,7 +221,7 @@ export function baseConfiguration(defaults: AppDefaults) {
       enabled: parseBoolean(process.env.SENTRY_ENABLED, env === 'production'),
       dsn: process.env.SENTRY_DSN || '',
       environment: process.env.SENTRY_ENVIRONMENT || env,
-      release: process.env.SENTRY_RELEASE || `${defaults.name}@0.1.0`,
+      release: process.env.SENTRY_RELEASE || `${defaults.name}@${packageVersion()}`,
       tracesSampleRate:
         parseNumber(process.env.SENTRY_TRACES_SAMPLE_RATE, env === 'production' ? 10 : 0) / 100,
       profilesSampleRate:

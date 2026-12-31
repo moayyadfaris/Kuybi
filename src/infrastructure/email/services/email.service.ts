@@ -19,11 +19,15 @@ export class EmailService implements OnModuleInit {
   private transporter?: Transporter<SMTPTransport.SentMessageInfo>
 
   private get mailer(): Transporter<SMTPTransport.SentMessageInfo> {
+    if (!this.configured) {
+      throw new Error('Email is not set up: set SMTP_HOST and its login')
+    }
     if (!this.transporter) {
       throw new Error('Email transport is not initialized (EmailService.onModuleInit has not run)')
     }
     return this.transporter
   }
+  private readonly configured: boolean
   private readonly defaultFrom: string
   private readonly timeoutMs: number
   private readonly breaker: CircuitBreaker
@@ -34,6 +38,7 @@ export class EmailService implements OnModuleInit {
     @InjectPinoLogger(EmailService.name)
     private readonly logger: PinoLogger
   ) {
+    this.configured = this.configService.get<boolean>('email.smtp.configured', true)
     this.defaultFrom = this.configService.get<string>('email.from', 'noreply@kuybi.dev')
     this.timeoutMs = this.configService.get<number>('resilience.smtp.timeoutMs', 15000)
     this.breaker = new CircuitBreaker({
@@ -93,6 +98,19 @@ export class EmailService implements OnModuleInit {
     this.transporter = nodemailer.createTransport(smtpConfig)
 
     // Verify connection
+    if (!this.configured) {
+      this.logger.warn('Email is not set up: none will be sent. Set SMTP_HOST and its login')
+    } else {
+      await this.verifyAtStart(host, port)
+    }
+
+    // Preload templates in production
+    if (this.configService.get<string>('NODE_ENV') === 'production') {
+      await this.emailTemplateService.preloadTemplates()
+    }
+  }
+
+  private async verifyAtStart(host: string, port: number): Promise<void> {
     try {
       await this.executeWithResilience('verify', () => this.mailer.verify())
       this.logger.info({ host, port }, 'SMTP connection verified successfully')
@@ -107,11 +125,6 @@ export class EmailService implements OnModuleInit {
         'Failed to verify SMTP connection - continuing anyway'
       )
       // Don't throw - allow app to start even if SMTP is misconfigured
-    }
-
-    // Preload templates in production
-    if (this.configService.get<string>('NODE_ENV') === 'production') {
-      await this.emailTemplateService.preloadTemplates()
     }
   }
 
@@ -128,8 +141,10 @@ export class EmailService implements OnModuleInit {
         html: dto.html
       }
 
+      // Outside the circuit breaker, which would hide why it fails when mail is not set up
+      const mailer = this.mailer
       const result = await this.executeWithResilience('sendMail', () =>
-        this.mailer.sendMail(mailOptions)
+        mailer.sendMail(mailOptions)
       )
 
       this.logger.info(

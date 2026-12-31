@@ -111,8 +111,9 @@ SENTRY_DSN=
 # Environment name (development, staging, production)
 SENTRY_ENVIRONMENT=development
 
-# Application version/release (for tracking deployments)
-SENTRY_RELEASE=kuybi-nest@0.1.0
+# Release that errors are reported under, such as a Git commit
+# (default: the version in package.json)
+# SENTRY_RELEASE=
 
 # Performance monitoring sample rate (0-100)
 # Percentage of transactions to send for performance monitoring
@@ -148,7 +149,7 @@ sentry: {
   enabled: parseBoolean(process.env.SENTRY_ENABLED, env === 'production'),
   dsn: process.env.SENTRY_DSN || '',
   environment: process.env.SENTRY_ENVIRONMENT || env,
-  release: process.env.SENTRY_RELEASE || 'kuybi-nest@0.1.0',
+  release: process.env.SENTRY_RELEASE || `${defaults.name}@${packageVersion()}`,
   tracesSampleRate: parseNumber(
     process.env.SENTRY_TRACES_SAMPLE_RATE,
     env === 'production' ? 10 : 0

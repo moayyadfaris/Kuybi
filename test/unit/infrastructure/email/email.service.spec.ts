@@ -65,6 +65,29 @@ describe('EmailService', () => {
     })
   })
 
+  describe('without a mail server', () => {
+    const notSetUp = { 'email.smtp.configured': false }
+
+    it('contacts nobody at the start, and says that no email will be sent', async () => {
+      await start(notSetUp)
+      expect(transport.verify).not.toHaveBeenCalled()
+      expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('SMTP_HOST'))
+      expect(logger.error).not.toHaveBeenCalled()
+    })
+
+    it('fails an email with the reason, every time, without contacting the server', async () => {
+      const service = await start(notSetUp)
+      const email = { to: 'ann.lee@example.com', subject: 'Hello', text: 'Hi' }
+      // More often than the circuit breaker allows: its message would hide the reason
+      for (let attempt = 0; attempt < 7; attempt++) {
+        await expect(service.sendMail(email)).rejects.toThrow('Email is not set up')
+      }
+      await expect(service.testConnection()).resolves.toBe(false)
+      expect(transport.sendMail).not.toHaveBeenCalled()
+      expect(transport.verify).not.toHaveBeenCalled()
+    })
+  })
+
   describe('logs', () => {
     it('does not write recipient addresses to the logs', async () => {
       const service = await start()

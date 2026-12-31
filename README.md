@@ -238,7 +238,8 @@ on your internal network: it asks for no password.
   [PM2](./docs/deployment/PM2_GUIDE.md)
 - **Watch:** [observability](https://kuybi.dev/docs/operations/observability) ·
   [alert rules](./docs/observability/alerts) · a local Grafana with
-  `docker compose -f docker-compose.observability.yml up -d`
+  `docker compose -f docker-compose.observability.yml up -d`; for traces, also set
+  `OBSERVABILITY_TRACING_ENABLED=true` in `.env`
 - **Upgrade:** read the [changelog](./CHANGELOG.md), then follow the
   [upgrade steps](https://kuybi.dev/docs/operations/upgrading). While the version starts with
   `0.`, a new minor version may need changes on your side

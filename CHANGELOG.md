@@ -4,6 +4,18 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
+## Unreleased
+
+**Fixed**
+
+- With the example mail settings, the API and the worker tried to sign in at Gmail at every start. Mail
+  now counts as not set up until `SMTP_HOST` or its login is your own: a warning at startup says so, and
+  an email fails with that reason.
+- The example settings turned tracing on. Without Jaeger, stopping the worker took 8 seconds. Tracing is
+  now off in `.env.example`; your own `.env` keeps its value.
+- Sentry reports named version 0.1.0 for every release. The version now comes from `package.json`. If
+  your `.env` still has the example's `SENTRY_RELEASE=kuybi-nest@0.1.0`, remove that line.
+
 ## 0.1.1 - 2026-12-31
 
 Fixes for repeated requests, background jobs, the health check and service updates.
