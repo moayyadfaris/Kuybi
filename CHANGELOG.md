@@ -4,7 +4,16 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
-## Unreleased
+## 0.2.0 - 2027-01-01
+
+From a fresh clone to a running API and worker with three commands: `npm ci`, `npm run setup` and
+`npm run dev`.
+
+**Before you upgrade**
+
+- There are no new migrations, and nothing changes in the API.
+- If your `.env` still has the example's `SENTRY_RELEASE=kuybi-nest@0.1.0`, remove that line. Otherwise
+  Sentry keeps showing that version.
 
 **Added**
 
@@ -24,8 +33,8 @@ are listed under **Before you upgrade**.
   an email fails with that reason.
 - The example settings turned tracing on. Without Jaeger, stopping the worker took 8 seconds. Tracing is
   now off in `.env.example`; your own `.env` keeps its value.
-- Sentry reports named version 0.1.0 for every release. The version now comes from `package.json`. If
-  your `.env` still has the example's `SENTRY_RELEASE=kuybi-nest@0.1.0`, remove that line.
+- Sentry reports named version 0.1.0 for every release. The version now comes from
+  `package.json`, unless you set `SENTRY_RELEASE`.
 
 ## 0.1.1 - 2026-12-31
 
