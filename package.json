@@ -1,6 +1,6 @@
 {
   "name": "kuybi-nest",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Enterprise-grade NestJS backend inspired by Naruto's Kuybi",
   "license": "Apache-2.0",
   "author": "Moayyad Faris <moayyadzf@gmail.com>",

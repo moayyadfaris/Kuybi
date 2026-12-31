@@ -4,15 +4,19 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
-## Unreleased
+## 0.1.1 - 2026-12-31
+
+Fixes for repeated requests, background jobs, the health check and service updates.
 
 **Before you upgrade**
 
-- Run the migrations: `idempotency_keys` gets a column.
-- In a project made by `create:service`: after `npm run update:service`, create the migration it
-  mentions. Your own `@Idempotent()` routes, and the copied notes example, keep working as before.
-  To close the gap described below, save their work through `IdempotentWork.once`, as
-  `src/service/modules/notes/services/notes.service.ts` now does.
+- Run the migrations before you start the new version: `idempotency_keys` gets a column.
+- If you use Kuybi with S3 and never set `S3_BUCKET`, set it now. Otherwise `/api/health` no longer
+  checks S3.
+- In a project made by `create:service`: run `npm run update:service`, then create and run the
+  migration it mentions.
+- Your own `@Idempotent()` routes keep working as before. To protect them too, save their work through
+  `IdempotentWork.once`: https://kuybi.dev/docs/guides/idempotency#use-it-on-your-endpoint
 
 **Fixed**
 
@@ -24,8 +28,7 @@ are listed under **Before you upgrade**.
   the database differed. The time a job is due now comes from the database clock only.
 - `/api/health` answered 503 on a fresh install, because it checked S3 with the example keys. It now
   leaves S3 out until `S3_BUCKET` is set and the example keys are gone; a warning at startup says that
-  uploads will fail. If you relied on the default bucket name, set `S3_BUCKET`, or S3 is no longer
-  checked.
+  uploads will fail.
 - `npm run update:service` told you only once about a file that both you and Kuybi had changed, or about
   a package to update. It now does so at every update, until you make the change or add
   `--resolved <file or package>`. If you ran an update with an earlier version and are not sure that
