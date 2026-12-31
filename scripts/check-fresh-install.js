@@ -15,7 +15,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { createWorkspace } = require('./lib/fresh-clone')
 
-const { clone, dir, env, freePort, isTaken, makeClone, removeClone } =
+const { clone, dir, env, freePort, isTaken, makeClone, quickStart, removeClone } =
   createWorkspace('kuybi-fresh-')
 const log = path.join(dir, 'api.log')
 const ok = message => console.log(`ok  ${message}`)
@@ -27,23 +27,20 @@ function run(command, args, options = {}) {
   return result.stdout
 }
 
-/** The commands of the quick start: how to install, and how to publish the first story */
-function quickStart() {
-  const readme = fs.readFileSync(path.join(clone, 'README.md'), 'utf8')
-  const section = readme.split(/^## /m).find(text => text.startsWith('Quick start'))
-  const [install, firstStory] = [...section.matchAll(/^```bash\n([\s\S]*?)^```/gm)].map(m => m[1])
+/** The commands that install Kuybi, without those that are done differently here */
+function installCommands(install) {
   const commands = install
     .split('\n')
     .map(line => line.replace(/\s+#.*/, '').trim())
     .filter(Boolean)
 
-  // Done differently here: this clone, the packages that are installed, the built API
+  // This clone, the packages that are installed, the built API
   for (const start of ['git clone ', 'npm ci', 'npm run start:dev']) {
     const index = commands.findIndex(command => command.startsWith(start))
     assert.notEqual(index, -1, `the quick start has no "${start}": update this check`)
     commands.splice(index, 1)
   }
-  return { commands, firstStory }
+  return commands
 }
 
 /** Variables win over .env, for Kuybi and for Docker Compose */
@@ -85,7 +82,8 @@ async function withApi(base, variables, check) {
 
 async function check() {
   makeClone()
-  const { commands, firstStory } = quickStart()
+  const { install, firstStory } = quickStart()
+  const commands = installCommands(install)
   const ports = await replaceTakenPorts()
   const base = `http://127.0.0.1:${ports.APP_PORT}`
 

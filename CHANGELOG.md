@@ -13,6 +13,8 @@ are listed under **Before you upgrade**.
   your data. It refuses a database that is not on your computer.
 - `npm run doctor` says what is wrong with a clone and how to fix it: Node.js, packages, settings,
   servers, migrations and ports. It changes nothing.
+- `npm run dev` runs the API and the worker in one terminal. Both start again when their code changes,
+  and Ctrl+C stops both.
 - `npm run db:seed:countries -- --keep` adds missing countries and leaves edited ones alone.
 
 **Fixed**

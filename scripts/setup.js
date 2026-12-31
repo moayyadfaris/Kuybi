@@ -138,10 +138,11 @@ async function setup(argv) {
 
   const url = `http://localhost:${settings.APP_PORT}`
   console.log(`
-Ready. Start the API and, in a second terminal, the worker:
+Ready. Start the API and the worker:
 
-  npm run start:dev            ${url}/api/docs
-  npm run start:worker:dev     sends email and processes images`)
+  npm run dev
+
+Then open ${url}/api/docs`)
   if (adminCreated) {
     const password = settings.SEED_ADMIN_PASSWORD ? 'your SEED_ADMIN_PASSWORD' : 'Admin@123'
     console.log(`

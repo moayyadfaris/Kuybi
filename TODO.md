@@ -20,8 +20,8 @@ Fixes only. Someone on v0.1.0 should be able to upgrade without reading more tha
 
 - [x] **One setup command.** `npm run setup` creates `.env` without overwriting an existing one, starts the containers, waits for them, then migrates and seeds in order. Safe to run twice; `npm run check:setup` tests it in CI.
 - [x] **`doctor`.** `npm run doctor` checks the Node.js version, Docker, ports, database, Redis, pending migrations, and whether S3 and SMTP are set up. Every failure says what to do.
-- [ ] **One command for the API and the worker** in development, with readable logs for each.
-- [ ] Test both commands with a port in use, an interrupted run, existing data and an edited `.env`.
+- [x] **One command for the API and the worker** in development, with readable logs for each: `npm run dev`.
+- [x] Test both commands with a port in use, an interrupted run, existing data and an edited `.env`.
 
 Plain npm scripts, next to `create:service` and `update:service`. A published `kuybi` or `create-kuybi-app` package is another thing to release and support: decide after people have used these.
 

@@ -158,6 +158,9 @@ jobs:
       # and npm run doctor names each problem
       - run: npm run check:setup
 
+      # npm run dev: both processes work, reload and stop
+      - run: npm run check:dev
+
   created-service:
     name: A project made by create:service works on its own
     runs-on: ubuntu-latest

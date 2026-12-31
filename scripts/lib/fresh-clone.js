@@ -29,6 +29,16 @@ function createWorkspace(prefix) {
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(clone, 'node_modules'))
   }
 
+  /** The README's quick start: the commands to install, and to publish the first story */
+  function quickStart() {
+    const readme = fs.readFileSync(path.join(clone, 'README.md'), 'utf8')
+    const section = readme.split(/^## /m).find(text => text.startsWith('Quick start'))
+    const [install, firstStory] = [...section.matchAll(/^```bash\n([\s\S]*?)^```/gm)].map(
+      match => match[1]
+    )
+    return { install, firstStory }
+  }
+
   function removeClone() {
     // Only this project's containers and volumes: COMPOSE_PROJECT_NAME is unique
     if (fs.existsSync(path.join(clone, 'docker-compose.yml'))) {
@@ -37,7 +47,7 @@ function createWorkspace(prefix) {
     fs.rmSync(dir, { recursive: true, force: true })
   }
 
-  return { clone, dir, env, freePort, isTaken, makeClone, removeClone }
+  return { clone, dir, env, freePort, isTaken, makeClone, quickStart, removeClone }
 }
 
 const isTaken = port =>
