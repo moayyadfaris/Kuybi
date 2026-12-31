@@ -1,5 +1,5 @@
 /**
- * What setup.js needs to know about this computer: the settings in use, the ports, and
+ * What setup.js and doctor.js need to know about this computer: the settings in use, the ports, and
  * whether the servers that answer are the containers of this clone.
  */
 const { spawnSync } = require('node:child_process')
@@ -39,6 +39,8 @@ function settingsFrom(envText, shell = process.env) {
   }
 }
 
+const isLocalHost = host => LOCAL_HOSTS.includes(host)
+
 /** Setup writes to the database, so it works on this computer only */
 function assertLocal(settings) {
   const problems = []
@@ -46,7 +48,7 @@ function assertLocal(settings) {
     problems.push(`NODE_ENV is "${settings.NODE_ENV}", not development or test`)
   }
   for (const name of ['DB_HOST', 'REDIS_HOST']) {
-    if (!LOCAL_HOSTS.includes(settings[name])) {
+    if (!isLocalHost(settings[name])) {
       problems.push(`${name} is "${settings[name]}", which is not this computer`)
     }
   }
@@ -97,20 +99,23 @@ async function nextFreePort(port, except = []) {
 const compose = (root, ...args) =>
   spawnSync('docker', ['compose', ...args], { cwd: root, encoding: 'utf8' })
 
-function assertDocker(root) {
-  const hint = 'or use your own PostgreSQL and Redis: npm run setup -- --no-docker'
+/** Undefined, or what is missing */
+function dockerProblem(root) {
   if (compose(root, 'version').status !== 0) {
-    throw new UserError(`Docker with Compose is not installed. Install it, ${hint}`)
+    return 'Docker with Compose is not installed. Install it'
   }
   if (spawnSync('docker', ['info'], { stdio: 'ignore' }).status !== 0) {
-    throw new UserError(`Docker is not running. Start it and try again, ${hint}`)
+    return 'Docker is not running. Start it and try again'
   }
 }
 
-/** Whether a container of this clone already publishes the port */
-function isPublishedByUs(root, server, port) {
-  const { status, stdout } = compose(root, 'port', server.service, String(server.inside))
-  return status === 0 && stdout.trim().endsWith(`:${port}`)
+function assertDocker(root) {
+  const problem = dockerProblem(root)
+  if (problem) {
+    throw new UserError(
+      `${problem}, or use your own PostgreSQL and Redis: npm run setup -- --no-docker`
+    )
+  }
 }
 
 /** A new PostgreSQL container restarts once while it is being set up */
@@ -174,32 +179,38 @@ const runIdIn = info => /^run_id:(\w+)/m.exec(info)?.[1]
 const SYSTEM_ID = 'SELECT system_identifier::text AS id FROM pg_control_system()'
 
 /**
- * Asks each server who it is, through its port and inside its container. Different
- * answers mean that another program holds the port, and its data is not ours to change.
+ * Asks a server who it is, through its port and inside its container. Different answers
+ * mean that another program holds the port, and its data is not ours to change.
  */
+async function isOurs(root, server, settings, retryUntil) {
+  if (server.service === 'redis') {
+    const inside = compose(root, 'exec', '-T', 'redis', 'redis-cli', 'info', 'server').stdout
+    return (await redisRunId(settings)) === runIdIn(inside)
+  }
+  const throughPort = await withDatabase(
+    settings,
+    async query => (await query(SYSTEM_ID))[0].id,
+    retryUntil
+  )
+  const psql = ['psql', '-U', settings.DB_USERNAME, '-d', settings.DB_NAME, '-tAc', SYSTEM_ID]
+  return throughPort === compose(root, 'exec', '-T', 'postgres', ...psql).stdout.trim()
+}
+
 async function assertOurServers(root, settings) {
-  const throughPort = [
-    await withDatabase(
-      settings,
-      async query => (await query(SYSTEM_ID))[0].id,
-      Date.now() + 15_000
-    ),
-    await redisRunId(settings)
-  ]
-  const { DB_USERNAME: user, DB_NAME: database } = settings
-  const psql = ['psql', '-U', user, '-d', database, '-tAc', SYSTEM_ID]
-  const inside = [
-    compose(root, 'exec', '-T', 'postgres', ...psql).stdout.trim(),
-    runIdIn(compose(root, 'exec', '-T', 'redis', 'redis-cli', 'info', 'server').stdout)
-  ]
-  SERVERS.forEach((server, index) => {
-    if (throughPort[index] !== inside[index]) {
+  for (const server of SERVERS) {
+    if (!(await isOurs(root, server, settings, Date.now() + 15_000))) {
       throw new UserError(
         `Another ${server.name} answers on port ${settings[server.port]}, not the container of this clone.\n` +
           `Its data was not touched. Stop it, or set ${server.port} in .env to a free port.`
       )
     }
-  })
+  }
+}
+
+/** The port that the running container of this clone publishes, if there is one */
+function publishedPort(root, server) {
+  const { status, stdout } = compose(root, 'port', server.service, String(server.inside))
+  return status === 0 ? Number(/:(\d+)\s*$/.exec(stdout)?.[1]) || undefined : undefined
 }
 
 const readEnvFile = root => {
@@ -213,10 +224,13 @@ module.exports = {
   assertLocal,
   assertOurServers,
   compose,
-  isPublishedByUs,
+  dockerProblem,
+  isLocalHost,
+  isOurs,
   isTaken,
   newEnvFile,
   nextFreePort,
+  publishedPort,
   readEnvFile,
   redisRunId,
   settingsFrom,

@@ -11,6 +11,7 @@ const { spawnSync } = require('node:child_process')
 const fs = require('node:fs')
 const path = require('node:path')
 const { parseArgs } = require('node:util')
+const { nodeProblem, outdatedPackages } = require('./lib/installation')
 const { UserError } = require('./lib/user-error')
 
 const ROOT = path.resolve(__dirname, '..')
@@ -40,16 +41,11 @@ function npmRun(script, ...args) {
   }
 }
 
-function checkNode() {
-  const wanted = fs.readFileSync(path.join(ROOT, '.nvmrc'), 'utf8').trim()
-  const [major] = process.versions.node.split('.')
-  if (major !== wanted) {
-    throw new UserError(
-      `Kuybi needs Node.js ${wanted}, and this is ${process.versions.node}. With nvm: nvm install && nvm use`
-    )
-  }
-  if (!fs.existsSync(path.join(ROOT, 'node_modules/dotenv'))) {
-    throw new UserError('The packages are not installed. Run npm ci first.')
+function checkInstallation() {
+  const problem = nodeProblem(ROOT)
+  if (problem) throw new UserError(problem)
+  if (outdatedPackages(ROOT).length) {
+    throw new UserError('The packages are missing or out of date. Run npm ci first.')
   }
   return process.versions.node
 }
@@ -62,7 +58,7 @@ async function replaceTakenPorts(local, settings, isNew) {
   const ports = {}
   for (const server of local.SERVERS) {
     const port = settings[server.port]
-    if (local.isPublishedByUs(ROOT, server, port) || !(await local.isTaken(port))) continue
+    if (local.publishedPort(ROOT, server) === port || !(await local.isTaken(port))) continue
     if (!isNew || process.env[server.port] !== undefined) {
       const place = process.env[server.port] === undefined ? 'in .env' : 'in your shell'
       throw new UserError(
@@ -85,7 +81,7 @@ async function setup(argv) {
     throw new UserError(`${error.message}\nUsage: npm run setup [-- --no-docker]`)
   }
 
-  await step('Node.js', checkNode)
+  await step('Node.js and packages', checkInstallation)
   // Needs the packages that were just checked
   const local = require('./lib/local-environment')
 

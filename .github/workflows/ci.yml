@@ -154,7 +154,8 @@ jobs:
       # Its own containers, on the default ports of .env.example
       - run: npm run check:fresh-install
 
-      # npm run setup: ports in use, an interruption, a second run over edited data
+      # npm run setup: ports in use, an interruption, a second run over edited data;
+      # and npm run doctor names each problem
       - run: npm run check:setup
 
   created-service:

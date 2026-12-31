@@ -2,13 +2,14 @@
 /**
  * Runs `npm run setup` on a fresh clone in the situations that usually go wrong: ports in
  * use, an interruption, a second run over edited data, and another server on our port.
+ * `npm run doctor` must name each problem, and find none after a setup.
  *
  * Usage: npm run check:setup     (needs Docker, and `npm ci` done here)
  *
  * Like check:fresh-install it tests the last commit, in a temporary clone with its own
  * containers, and removes both at the end.
  */
-const { spawn } = require('node:child_process')
+const { spawn, spawnSync } = require('node:child_process')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
 const net = require('node:net')
@@ -22,10 +23,10 @@ const file = path.join(clone, '.env')
 const ok = message => console.log(`ok  ${message}`)
 const servers = []
 
-/** Runs setup as a person would; `until` interrupts it with Ctrl+C at that text */
-function setup({ args = [], variables = {}, until } = {}) {
+/** Runs a command as a person would; `until` interrupts it with Ctrl+C at that text */
+function run(script, { args = [], variables = {}, until } = {}) {
   return new Promise(resolve => {
-    const child = spawn('npm', ['run', '--silent', 'setup', '--', ...args], {
+    const child = spawn('npm', ['run', '--silent', script, '--', ...args], {
       cwd: clone,
       env: { ...env, ...variables },
       detached: true
@@ -43,6 +44,20 @@ function setup({ args = [], variables = {}, until } = {}) {
     child.stderr.on('data', read)
     child.once('close', status => resolve({ status, output }))
   })
+}
+
+const setup = options => run('setup', options)
+
+/** Expects exactly these problems, and no secret in the output */
+async function doctor(problems, options) {
+  const { status, output } = await run('doctor', options)
+  assert.equal(status, problems.length ? 1 : 0, output)
+  assert.equal(output.match(/^FIX /gm)?.length ?? 0, problems.length, output)
+  for (const problem of problems) assert.match(output, problem)
+  if (fs.existsSync(file)) {
+    assert(!output.includes(parse(fs.readFileSync(file)).JWT_SECRET), 'prints JWT_SECRET')
+  }
+  return output
 }
 
 const listen = (port, onConnection) =>
@@ -79,14 +94,22 @@ async function check() {
     }
   }
 
-  let run = await setup({ variables: { DB_HOST: 'db.example.com' } })
-  assert.equal(run.status, 1, run.output)
-  assert.match(run.output, /DB_HOST is "db\.example\.com"/)
+  const packages = path.join(clone, 'node_modules')
+  const installed = fs.readlinkSync(packages)
+  fs.unlinkSync(packages)
+  await doctor([/packages are missing or out of date[^]*-> npm ci/])
+  fs.symlinkSync(installed, packages)
+  await doctor([/There is no \.env[^]*-> npm run setup/])
+  ok('doctor works without packages, and without .env')
+
+  let result = await setup({ variables: { DB_HOST: 'db.example.com' } })
+  assert.equal(result.status, 1, result.output)
+  assert.match(result.output, /DB_HOST is "db\.example\.com"/)
   assert(!fs.existsSync(file))
   ok('a database on another computer is refused, and nothing is created')
 
-  run = await setup({ until: 'Roles and permissions ...' })
-  assert.notEqual(run.status, 0, run.output)
+  result = await setup({ until: 'Roles and permissions ...' })
+  assert.notEqual(result.status, 0, result.output)
   const created = fs.readFileSync(file, 'utf8')
   const settings = parse(created)
   assert.notEqual(settings.JWT_SECRET, example.JWT_SECRET)
@@ -95,9 +118,9 @@ async function check() {
   assert.equal((await query('SELECT count(*)::int AS n FROM users')).n, 0)
   ok('with both ports in use, a new .env gets free ones and a secret of its own')
 
-  run = await setup()
-  assert.equal(run.status, 0, run.output)
-  assert.match(run.output, /admin@kuybi\.dev with Admin@123/)
+  result = await setup()
+  assert.equal(result.status, 0, result.output)
+  assert.match(result.output, /admin@kuybi\.dev with Admin@123/)
   assert.equal(fs.readFileSync(file, 'utf8'), created)
   assert.equal((await query('SELECT count(*)::int AS n FROM users')).n, 1)
   assert((await query('SELECT count(*)::int AS n FROM countries')).n > 0)
@@ -110,8 +133,8 @@ async function check() {
   await query(`UPDATE countries SET name = 'Edited' WHERE iso = 'US'`)
   await query(`UPDATE roles SET description = 'Edited' WHERE id = 1`)
   await query(`DELETE FROM countries WHERE iso = 'CA'`)
-  run = await setup()
-  assert.equal(run.status, 0, run.output)
+  result = await setup()
+  assert.equal(result.status, 0, result.output)
   assert.equal(fs.readFileSync(file, 'utf8'), edited)
   assert.deepEqual(await query(`SELECT count(*)::int AS n, min(email) AS email FROM users`), {
     n: 1,
@@ -122,11 +145,27 @@ async function check() {
   assert.equal((await query(`SELECT count(*)::int AS n FROM countries WHERE iso = 'CA'`)).n, 1)
   ok('a second run keeps .env, users, countries and roles, and adds what is missing')
 
+  const output = await doctor([])
+  assert.match(output, /Nothing to fix/)
+  assert.match(output, /note .*File uploads/)
+  assert.match(output, /note .*No email/)
+  assert.equal(fs.readFileSync(file, 'utf8'), edited)
+  await doctor([/APP_PORT is not valid/], { variables: { APP_PORT: 'abc' } })
+  await doctor([/JWT_KEYS_FILE .* cannot be read/], { variables: { JWT_KEYS_FILE: 'no.json' } })
+  await doctor([/Another program uses port[^]*set APP_PORT/], {
+    variables: { APP_PORT: example.DB_PORT }
+  })
+  await query(`DELETE FROM migrations WHERE name LIKE 'AddIdempotencyWork%'`)
+  await doctor([/1 migrations? (is|are) not applied[^]*-> npm run migration:run/])
+  await query(`INSERT INTO migrations (timestamp, name)
+    VALUES (1798700000000, 'AddIdempotencyWork1798700000000')`)
+  ok('doctor finds nothing after a setup, and names a bad setting, a port and a migration')
+
   const taken = edited.replace(/^DB_PORT=.*$/m, `DB_PORT=${example.DB_PORT}`)
   fs.writeFileSync(file, taken)
-  run = await setup()
-  assert.equal(run.status, 1, run.output)
-  assert.match(run.output, /set DB_PORT in \.env to a free port/)
+  result = await setup()
+  assert.equal(result.status, 1, result.output)
+  assert.match(result.output, /set DB_PORT in \.env to a free port/)
   assert.equal(fs.readFileSync(file, 'utf8'), taken)
   ok('a port in use stops it when .env exists already, and .env stays as it is')
 
@@ -140,12 +179,20 @@ async function check() {
     }
   )
   if (shared) {
-    run = await setup()
-    assert.equal(run.status, 1, run.output)
-    assert.match(run.output, /Another Redis answers on port/)
-    assert(!run.output.includes('Tables ...'), run.output)
+    result = await setup()
+    assert.equal(result.status, 1, result.output)
+    assert.match(result.output, /Another Redis answers on port/)
+    assert(!result.output.includes('Tables ...'), result.output)
+    const { status, output: found } = await run('doctor')
+    assert.equal(status, 0, found)
+    assert.match(found, /warn .*Another Redis answers/)
     ok('another server on the port of our container is noticed before anything is written')
   }
+
+  fs.writeFileSync(file, edited)
+  spawnSync('docker', ['compose', 'stop', 'postgres'], { cwd: clone, env, stdio: 'ignore' })
+  await doctor([/PostgreSQL on localhost:\d+ cannot be used[^]*-> npm run setup starts it/])
+  ok('doctor names a database that is stopped')
 }
 
 check()

@@ -11,6 +11,8 @@ are listed under **Before you upgrade**.
 - `npm run setup` prepares a clone for development: `.env` with a secret of its own, the containers,
   tables, roles, countries and the first admin. It can run again at any time and keeps your `.env` and
   your data. It refuses a database that is not on your computer.
+- `npm run doctor` says what is wrong with a clone and how to fix it: Node.js, packages, settings,
+  servers, migrations and ports. It changes nothing.
 - `npm run db:seed:countries -- --keep` adds missing countries and leaves edited ones alone.
 
 **Fixed**

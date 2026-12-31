@@ -19,7 +19,7 @@ Fixes only. Someone on v0.1.0 should be able to upgrade without reading more tha
 ## v0.2.0 · The first ten minutes
 
 - [x] **One setup command.** `npm run setup` creates `.env` without overwriting an existing one, starts the containers, waits for them, then migrates and seeds in order. Safe to run twice; `npm run check:setup` tests it in CI.
-- [ ] **`doctor`.** Checks the Node.js version, Docker, ports, database, Redis, pending migrations, and whether S3 and SMTP are set up. Every failure says what to do.
+- [x] **`doctor`.** `npm run doctor` checks the Node.js version, Docker, ports, database, Redis, pending migrations, and whether S3 and SMTP are set up. Every failure says what to do.
 - [ ] **One command for the API and the worker** in development, with readable logs for each.
 - [ ] Test both commands with a port in use, an interrupted run, existing data and an edited `.env`.
 
