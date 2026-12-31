@@ -22,7 +22,7 @@ Fixes only. Someone on v0.1.0 should be able to upgrade without reading more tha
 - [x] **`doctor`.** `npm run doctor` checks the Node.js version, Docker, ports, database, Redis, pending migrations, and whether S3 and SMTP are set up. Every failure says what to do.
 - [x] **One command for the API and the worker** in development, with readable logs for each: `npm run dev`.
 - [x] Test both commands with a port in use, an interrupted run, existing data and an edited `.env`.
-- [ ] **Release** 0.2.0, then update the website: quick start, tracing and the version.
+- [x] **Release.** [Version 0.2.0](https://github.com/moayyadfaris/Kuybi/releases/tag/v0.2.0), 1 January 2027. The website describes it.
 
 Plain npm scripts, next to `create:service` and `update:service`. A published `kuybi` or `create-kuybi-app` package is another thing to release and support: decide after people have used these.
 
