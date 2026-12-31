@@ -154,6 +154,9 @@ jobs:
       # Its own containers, on the default ports of .env.example
       - run: npm run check:fresh-install
 
+      # npm run setup: ports in use, an interruption, a second run over edited data
+      - run: npm run check:setup
+
   created-service:
     name: A project made by create:service works on its own
     runs-on: ubuntu-latest

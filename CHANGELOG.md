@@ -6,6 +6,13 @@ are listed under **Before you upgrade**.
 
 ## Unreleased
 
+**Added**
+
+- `npm run setup` prepares a clone for development: `.env` with a secret of its own, the containers,
+  tables, roles, countries and the first admin. It can run again at any time and keeps your `.env` and
+  your data. It refuses a database that is not on your computer.
+- `npm run db:seed:countries -- --keep` adds missing countries and leaves edited ones alone.
+
 **Fixed**
 
 - With the example mail settings, the API and the worker tried to sign in at Gmail at every start. Mail

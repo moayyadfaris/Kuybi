@@ -18,6 +18,7 @@
   },
   "scripts": {
     "build": "nest build",
+    "setup": "node scripts/setup.js",
     "start": "nest start",
     "start:dev": "nest start --watch",
     "start:prod": "node dist/main.js",
@@ -41,6 +42,7 @@
     "update:service": "node scripts/update-service.js",
     "check:editions": "node scripts/check-editions.js",
     "check:fresh-install": "node scripts/check-fresh-install.js",
+    "check:setup": "node scripts/check-setup.js",
     "check:module-graph": "node scripts/check-module-graph.js",
     "test": "npm run test:unit",
     "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --config ./jest.unit.config.ts",

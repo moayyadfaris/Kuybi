@@ -12,23 +12,13 @@
 const { spawn, spawnSync } = require('node:child_process')
 const assert = require('node:assert/strict')
 const fs = require('node:fs')
-const net = require('node:net')
-const os = require('node:os')
 const path = require('node:path')
+const { createWorkspace } = require('./lib/fresh-clone')
 
-const ROOT = path.resolve(__dirname, '..')
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kuybi-fresh-'))
-const clone = path.join(dir, 'kuybi')
+const { clone, dir, env, freePort, isTaken, makeClone, removeClone } =
+  createWorkspace('kuybi-fresh-')
 const log = path.join(dir, 'api.log')
 const ok = message => console.log(`ok  ${message}`)
-
-/** Only these: a quick start must not depend on the shell or .env of whoever runs this */
-const env = {
-  COMPOSE_PROJECT_NAME: path.basename(dir).toLowerCase(),
-  ...Object.fromEntries(
-    Object.entries(process.env).filter(([key]) => /^(PATH|HOME|DOCKER_\w+)$/.test(key))
-  )
-}
 
 function run(command, args, options = {}) {
   const result = spawnSync(command, args, { cwd: clone, env, encoding: 'utf8', ...options })
@@ -55,24 +45,6 @@ function quickStart() {
   }
   return { commands, firstStory }
 }
-
-const isTaken = port =>
-  new Promise(resolve => {
-    const socket = net.connect(port, '127.0.0.1')
-    socket.once('error', () => resolve(false))
-    socket.once('connect', () => {
-      socket.destroy()
-      resolve(true)
-    })
-  })
-
-const freePort = () =>
-  new Promise(resolve => {
-    const server = net.createServer().listen(0, '127.0.0.1', () => {
-      const { port } = server.address()
-      server.close(() => resolve(port))
-    })
-  })
 
 /** Variables win over .env, for Kuybi and for Docker Compose */
 async function replaceTakenPorts() {
@@ -112,8 +84,7 @@ async function withApi(base, variables, check) {
 }
 
 async function check() {
-  run('git', ['clone', '--quiet', ROOT, clone], { cwd: ROOT })
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(clone, 'node_modules'))
+  makeClone()
   const { commands, firstStory } = quickStart()
   const ports = await replaceTakenPorts()
   const base = `http://127.0.0.1:${ports.APP_PORT}`
@@ -159,9 +130,5 @@ check()
   })
   .finally(() => {
     if (api?.exitCode === null) api.kill('SIGKILL')
-    // Only this project's containers and volumes: COMPOSE_PROJECT_NAME is unique
-    if (fs.existsSync(path.join(clone, 'docker-compose.yml'))) {
-      spawnSync('docker', ['compose', 'down', '--volumes'], { cwd: clone, env, stdio: 'ignore' })
-    }
-    fs.rmSync(dir, { recursive: true, force: true })
+    removeClone()
   })

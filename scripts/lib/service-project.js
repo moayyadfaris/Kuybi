@@ -8,15 +8,13 @@ const fs = require('node:fs')
 const { builtinModules } = require('node:module')
 const path = require('node:path')
 const ts = require('typescript')
+const { UserError } = require('./user-error')
 
 const BASE_DIRS = ['src/core', 'src/shared', 'src/infrastructure']
 const MANIFEST = 'kuybi.json'
 
 /** Needed at run time although no file of the base imports them by name */
 const IMPLICIT_PACKAGES = ['@nestjs/platform-express', 'passport', 'pg', 'pino-http', 'pino-pretty']
-
-/** A problem to explain to the person running the command, without a stack trace */
-class UserError extends Error {}
 
 const git = (cwd, ...args) =>
   execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
