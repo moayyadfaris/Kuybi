@@ -110,6 +110,22 @@ describe('Transactional outbox', () => {
     expect(await queue.count()).toBe(0)
   })
 
+  it.each([-60_000, 60_000])(
+    'counts the delay on the database clock (this server is %i ms off)',
+    async drift => {
+      const now = Date.now()
+      const clock = jest.spyOn(Date, 'now').mockReturnValue(now + drift)
+      try {
+        await outbox.enqueue(job(1))
+        await outbox.enqueue({ ...job(2), delayMs: 30_000 })
+      } finally {
+        clock.mockRestore()
+      }
+
+      expect(await relay.relayBatch()).toBe(1)
+    }
+  )
+
   it('backs off and records the error when dispatch fails', async () => {
     const id = await outbox.enqueue({ ...job(1), queue: 'no-such-queue' as QueueName })
 

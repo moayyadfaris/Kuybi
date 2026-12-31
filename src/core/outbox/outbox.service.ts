@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common'
 import { InjectRepository } from '@nestjs/typeorm'
 import { context, propagation } from '@opentelemetry/api'
-import { EntityManager, Repository } from 'typeorm'
+import { EntityManager, type QueryDeepPartialEntity, Repository } from 'typeorm'
 
 import { OutboxJobOptions, OutboxMessage } from './outbox-message.entity'
 
@@ -32,15 +32,17 @@ export class OutboxService {
 
   async enqueue<T extends object>(job: OutboxJob<T>, manager?: EntityManager): Promise<string> {
     const repository = manager ? manager.getRepository(OutboxMessage) : this.repository
-    const message = repository.create({
+    const { identifiers } = await repository.insert({
       queue: job.queue,
       jobName: job.name,
-      payload: job.data as Record<string, unknown>,
+      payload: job.data as QueryDeepPartialEntity<Record<string, unknown>>,
       jobOptions: job.options ?? {},
-      availableAt: new Date(Date.now() + (job.delayMs ?? 0)),
+      // On the database clock, like the relay's check: servers' clocks differ
+      availableAt: () =>
+        `clock_timestamp() + ${Number(job.delayMs ?? 0)} * interval '1 millisecond'`,
       traceContext: currentTraceContext()
     })
-    return (await repository.save(message)).id
+    return identifiers[0].id as string
   }
 }
 
