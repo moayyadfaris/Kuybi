@@ -62,6 +62,18 @@ You need [Node.js 24](https://nodejs.org/) and [Docker](https://www.docker.com/)
 ```bash
 git clone https://github.com/moayyadfaris/Kuybi.git && cd Kuybi
 npm ci
+npm run setup                   # .env, PostgreSQL and Redis in Docker, tables, the first admin
+npm run dev                     # the API on http://localhost:4040, and the worker
+```
+
+`setup` can run again at any time: it keeps your `.env` and your data. The first time, it picks other
+ports for PostgreSQL and Redis if the usual ones are taken. When something does not work,
+`npm run doctor` says what is wrong and how to fix it.
+
+<details>
+<summary>The same, step by step</summary>
+
+```bash
 cp .env.example .env            # the defaults work with the containers below
 docker compose up -d            # PostgreSQL 16 and Redis 7
 
@@ -70,10 +82,17 @@ npm run db:seed:acl             # roles and permissions; must run before the use
 npm run db:seed:countries
 npm run db:seed:users           # the first admin
 
-npm run start:dev               # API on http://localhost:4040
+npm run start:dev               # the API
+npm run start:worker:dev        # the worker, in a second terminal
 ```
 
-Now publish a story and read it back without signing in (this uses [`jq`](https://jqlang.org/)):
+If port 5432 or 6379 is taken, set `DB_PORT` or `REDIS_PORT` in `.env` before you start the
+containers. With your own PostgreSQL and Redis, set `DB_*` and `REDIS_*` in `.env` and leave out the
+containers, or run `npm run setup -- --no-docker`.
+
+</details>
+
+In a second terminal, publish a story and read it back without signing in (this uses [`jq`](https://jqlang.org/)):
 
 ```bash
 TOKEN=$(curl -s localhost:4040/api/v1/auth/login \
@@ -94,12 +113,12 @@ curl -s localhost:4040/api/web/v1/stories | jq '.data.data[0].title'     # "Hell
 
 | Also useful                            | What                                              |
 | -------------------------------------- | ------------------------------------------------- |
-| `npm run start:worker:dev`             | The worker: sends email and processes images      |
 | `npm run start:dashboard`              | A view of the job queues on http://localhost:4050 |
 | http://localhost:4040/api/docs         | Every endpoint, ready to try (off in production)  |
 | http://localhost:4040/api/health/ready | Whether the API can serve requests                |
 
-File uploads need an S3 bucket (`S3_*` in `.env`). Everything else works without one.
+File uploads need an S3 bucket (`S3_*` in `.env`), and email needs a mail server (`SMTP_*`). Everything
+else works without them.
 
 ## What is included
 

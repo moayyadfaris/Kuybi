@@ -8,6 +8,13 @@ const path = require('node:path')
 
 const ROOT = path.resolve(__dirname, '../..')
 
+/** One command per line, without comments */
+const commandsIn = block =>
+  block
+    .split('\n')
+    .map(line => line.replace(/\s+#.*/, '').trim())
+    .filter(Boolean)
+
 function createWorkspace(prefix) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), prefix))
   const clone = path.join(dir, 'kuybi')
@@ -29,14 +36,14 @@ function createWorkspace(prefix) {
     fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(clone, 'node_modules'))
   }
 
-  /** The README's quick start: the commands to install, and to publish the first story */
+  /** The README's quick start: the short way, the same step by step, and the first story */
   function quickStart() {
     const readme = fs.readFileSync(path.join(clone, 'README.md'), 'utf8')
     const section = readme.split(/^## /m).find(text => text.startsWith('Quick start'))
-    const [install, firstStory] = [...section.matchAll(/^```bash\n([\s\S]*?)^```/gm)].map(
+    const [short, steps, firstStory] = [...section.matchAll(/^```bash\n([\s\S]*?)^```/gm)].map(
       match => match[1]
     )
-    return { install, firstStory }
+    return { short: commandsIn(short), steps: commandsIn(steps), firstStory }
   }
 
   function removeClone() {

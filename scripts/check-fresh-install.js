@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Does what the README's quick start says, on a fresh clone, and checks that it works:
+ * Does what the README's quick start says step by step, on a fresh clone, and checks that it works:
  * containers, migrations, seeds, the API, and the first published story. Then checks that
  * /api/health needs S3 only once S3 is set up.
  *
@@ -25,22 +25,6 @@ function run(command, args, options = {}) {
   const output = `${result.stdout ?? ''}${result.stderr ?? ''}${result.error ?? ''}`
   assert.equal(result.status, 0, `${[command, ...args].join(' ')} failed:\n${output}`)
   return result.stdout
-}
-
-/** The commands that install Kuybi, without those that are done differently here */
-function installCommands(install) {
-  const commands = install
-    .split('\n')
-    .map(line => line.replace(/\s+#.*/, '').trim())
-    .filter(Boolean)
-
-  // This clone, the packages that are installed, the built API
-  for (const start of ['git clone ', 'npm ci', 'npm run start:dev']) {
-    const index = commands.findIndex(command => command.startsWith(start))
-    assert.notEqual(index, -1, `the quick start has no "${start}": update this check`)
-    commands.splice(index, 1)
-  }
-  return commands
 }
 
 /** Variables win over .env, for Kuybi and for Docker Compose */
@@ -82,8 +66,10 @@ async function withApi(base, variables, check) {
 
 async function check() {
   makeClone()
-  const { install, firstStory } = quickStart()
-  const commands = installCommands(install)
+  const { steps, firstStory } = quickStart()
+  // The API is built and started below; check:dev runs the worker
+  const commands = steps.filter(command => !command.startsWith('npm run start:'))
+  assert.equal(commands.length, steps.length - 2, `unexpected steps: ${steps.join(', ')}`)
   const ports = await replaceTakenPorts()
   const base = `http://127.0.0.1:${ports.APP_PORT}`
 

@@ -26,6 +26,8 @@ cp .env.test.example .env.test
 docker compose exec postgres psql -U postgres -c 'CREATE DATABASE kuybi_test'
 ```
 
+If `npm run setup` chose another port for PostgreSQL or Redis, set it in `.env.test` too.
+
 `npm ci` also installs two Git hooks. The first formats the files you commit, the second checks the
 commit message.
 

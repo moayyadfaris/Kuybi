@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The short way from a fresh clone to a running Kuybi: `npm run setup`, then `npm run dev`
+ * The README's quick start on a fresh clone: `npm run setup`, then `npm run dev`
  * up to the first published story and a job done by the worker. Then checks that both
  * processes reload after a change, and that nothing is left behind at the end.
  *
@@ -73,6 +73,8 @@ async function endOf(action) {
 
 async function check() {
   makeClone()
+  const { short, firstStory } = quickStart()
+  assert.deepEqual(short.slice(1), ['npm ci', 'npm run setup', 'npm run dev'], 'the README')
   const { status, stdout, stderr } = spawnSync('npm', ['run', 'setup'], {
     cwd: clone,
     env,
@@ -85,7 +87,7 @@ async function check() {
   await startDev(port)
   ok('npm run dev starts the API and the worker')
 
-  const script = quickStart().firstStory.replaceAll('localhost:4040', `127.0.0.1:${port}`)
+  const script = firstStory.replaceAll('localhost:4040', `127.0.0.1:${port}`)
   const story = spawnSync('bash', ['-euo', 'pipefail', '-c', script], { env, encoding: 'utf8' })
   assert(story.stdout.trimEnd().endsWith('"Hello, Kuybi"'), story.stdout + story.stderr)
   ok('the first story is published')
