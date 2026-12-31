@@ -14,7 +14,7 @@ Fixes only. Someone on v0.1.0 should be able to upgrade without reading more tha
 - [x] **A repeated request never does the work twice (A14).** See [ADR 0005](docs/adr/0005-idempotency-keys.md) and the test of all idempotent routes.
 - [x] **Automatic fresh-install test in CI.** `npm run check:fresh-install` runs the README's quick start on a fresh clone, up to the first published story. `/api/health` answers 200 without S3, and 503 with S3 set up but failing.
 - [x] **Jobs start on time when clocks differ.** The time a job is due comes from the database clock, not the server's.
-- [ ] **Release.** Wait for green CI on `main`. Tag, publish the notes, then update the website's snapshot and its pages about health checks and service updates.
+- [x] **Release.** [Version 0.1.1](https://github.com/moayyadfaris/Kuybi/releases/tag/v0.1.1), 31 December 2026. The website describes it.
 
 ## v0.2.0 · The first ten minutes
 
