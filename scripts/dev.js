@@ -16,7 +16,14 @@ const PROCESSES = [
   {
     name: 'api',
     color: 36,
-    args: ['node_modules/@nestjs/cli/bin/nest.js', 'start', '--watch', '--preserveWatchOutput']
+    args: [
+      'node_modules/@nestjs/cli/bin/nest.js',
+      'start',
+      '--watch',
+      '--preserveWatchOutput',
+      // On Linux the shell would keep Ctrl+C to itself, and the API would run on
+      '--no-shell'
+    ]
   },
   {
     name: 'worker',
