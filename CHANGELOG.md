@@ -20,6 +20,8 @@ are listed under **Before you upgrade**.
   the server failed after it had saved the work, for example while loading the new story for the
   answer. The repeat now finds the saved work. A repeated bulk upload stores only the files that are
   missing.
+- Background jobs could start late, or delayed ones early, when the clocks of the application server and
+  the database differed. The time a job is due now comes from the database clock only.
 - `/api/health` answered 503 on a fresh install, because it checked S3 with the example keys. It now
   leaves S3 out until `S3_BUCKET` is set and the example keys are gone; a warning at startup says that
   uploads will fail. If you relied on the default bucket name, set `S3_BUCKET`, or S3 is no longer

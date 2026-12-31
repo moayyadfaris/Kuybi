@@ -40,6 +40,7 @@
     "create:service": "node scripts/create-service.js",
     "update:service": "node scripts/update-service.js",
     "check:editions": "node scripts/check-editions.js",
+    "check:fresh-install": "node scripts/check-fresh-install.js",
     "check:module-graph": "node scripts/check-module-graph.js",
     "test": "npm run test:unit",
     "test:unit": "NODE_OPTIONS=--experimental-vm-modules jest --config ./jest.unit.config.ts",
