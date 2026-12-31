@@ -6,12 +6,6 @@ resolutions are in [`docs/audits`](../audits). Update this page as items close.
 
 ## 1. Before a public launch
 
-### Open defect
-
-| Item                        | What is wrong                                                                                                                                                                                                                                | Fix                                                                                                                         |
-| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| A14: idempotency commit gap | An `@Idempotent` request's outcome is stored after, and separately from, its business transaction. A crash or failed write in between lets a retry with the same key run the work again once the lease expires (for example a second email). | Store the outcome in the handler's own transaction. Touches every `@Idempotent` route. Accepted for now; fix before launch. |
-
 ### Decisions needed (product owner)
 
 Each is small once decided; the recommendation is what would be built.

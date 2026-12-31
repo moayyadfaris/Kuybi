@@ -6,8 +6,20 @@ are listed under **Before you upgrade**.
 
 ## Unreleased
 
+**Before you upgrade**
+
+- Run the migrations: `idempotency_keys` gets a column.
+- In a project made by `create:service`: after `npm run update:service`, create the migration it
+  mentions. Your own `@Idempotent()` routes, and the copied notes example, keep working as before.
+  To close the gap described below, save their work through `IdempotentWork.once`, as
+  `src/service/modules/notes/services/notes.service.ts` now does.
+
 **Fixed**
 
+- **A request repeated with the same `Idempotency-Key` could do its work twice.** This happened when
+  the server failed after it had saved the work, for example while loading the new story for the
+  answer. The repeat now finds the saved work. A repeated bulk upload stores only the files that are
+  missing.
 - `/api/health` answered 503 on a fresh install, because it checked S3 with the example keys. It now
   leaves S3 out until `S3_BUCKET` is set and the example keys are gone; a warning at startup says that
   uploads will fail. If you relied on the default bucket name, set `S3_BUCKET`, or S3 is no longer

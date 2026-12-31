@@ -66,21 +66,26 @@ The key's row gets one new column, `work`: a small JSON object, empty at first.
 A service wraps its work in `once` and saves the note with the last write:
 
 ```ts
-const storyId = await this.idempotentWork.once('story', async save => {
-  // checks, tags, categories ...
-  return this.storyRepository.transaction(async manager => {
-    const { id } = await manager.save(story)
-    return save(manager, id)
-  })
-})
-return this.findOne(storyId, { bypassCache: true })
+return this.idempotentWork.once<Story, number>(
+  'story',
+  async save => {
+    // checks, tags, categories ...
+    const storyId = await this.storyRepository.transaction(async manager => {
+      const { id } = await manager.save(story)
+      await save(manager, id)
+      return id
+    })
+    return this.findOne(storyId, { bypassCache: true })
+  },
+  id => this.findOne(id, { bypassCache: true })
+)
 ```
 
 - **First request:** `once` runs the function. `save` writes `{"story": 42}` to the key's row in
-  the same transaction and returns the id.
+  the same transaction.
 - **Repeat after a failure:** `once` finds 42 and does not run the function at all, checks
-  included. The code after it builds the answer as usual.
-- **No key was sent:** `once` runs the function, and `save` only returns the id.
+  included. It runs the last argument instead, which loads story 42.
+- **No key was sent:** `once` runs the function, and `save` does nothing.
 
 `save` updates the row only while this request still holds the key. If another request has taken
 over, it changes no row, throws, and the transaction rolls back. That closes the third case.
@@ -164,8 +169,8 @@ Each step is one commit and leaves `main` ready to release.
 - **The note and the work are in different transactions by mistake.** `save` takes the
   transaction's `manager`, so this needs a deliberate wrong argument. The tests would show it.
 
-## Decision needed
+## Decision
 
 After a crash, a repeat waits up to 60 seconds, because Kuybi cannot tell a crashed request from a
 slow one. A shorter lease means less waiting, but a higher chance that a slow request loses its key
-and is rolled back. **Recommendation: keep 60 seconds.** After a 500 there is no wait.
+and is rolled back. **Decided on 31 December 2026: keep 60 seconds.** After a 500 there is no wait.

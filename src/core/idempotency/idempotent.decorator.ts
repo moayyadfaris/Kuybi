@@ -6,6 +6,9 @@ import { IdempotencyInterceptor } from './idempotency.interceptor'
 /**
  * Accept an Idempotency-Key header on this route (see IdempotencyInterceptor). The
  * module that declares the controller must import IdempotencyModule.
+ *
+ * The service behind it must save its work through IdempotentWork.once, or a repeat after a
+ * failure does the work again.
  */
 export function Idempotent(): MethodDecorator {
   return applyDecorators(
