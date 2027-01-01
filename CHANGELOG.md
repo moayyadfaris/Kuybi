@@ -15,6 +15,10 @@ are listed under **Before you upgrade**.
   `POST /api/v1/auth/resend-verification`. An account that an admin marked as verified can always sign in,
   and so can the admin that the seed script made.
 
+**Fixed**
+
+- The welcome email no longer lists things that verifying the email does not unlock.
+
 ## 0.3.1 - 2027-01-01
 
 **Fixed**
