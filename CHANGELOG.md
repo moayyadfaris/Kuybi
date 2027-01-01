@@ -11,6 +11,9 @@ are listed under **Before you upgrade**.
 - A `radio`, `select` or `multiselect` field can no longer be created without `fieldOptions.choices`. If a
   script creates such fields and adds the choices later, send them at once. Fields you already have do not
   change.
+- If you already have a `taxonomy` field with `fieldOptions.taxonomy` set to `tags`, it now takes numeric tag
+  ids. Until now the option had no effect and the field took only UUIDs, which are refused when an entry
+  saves that field again.
 
 **Added**
 
