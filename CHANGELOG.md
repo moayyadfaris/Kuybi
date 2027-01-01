@@ -4,6 +4,17 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
+## Unreleased
+
+**Added**
+
+- `REQUIRE_VERIFIED_EMAIL=true` refuses sign-in until the person has opened the link in the email. It is
+  off by default, so nothing changes for you. The answer is `403` with the code `AUTH_EMAIL_NOT_VERIFIED`,
+  and only to someone who knows the password. Before you turn it on, check that emails arrive: people who
+  are signed in without a verified email are signed out at their next token refresh, and need a link from
+  `POST /api/v1/auth/resend-verification`. An account that an admin marked as verified can always sign in,
+  and so can the admin that the seed script made.
+
 ## 0.3.1 - 2027-01-01
 
 **Fixed**

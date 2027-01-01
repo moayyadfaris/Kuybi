@@ -187,6 +187,7 @@ describe('validate', () => {
     ['SENTRY_TRACES_SAMPLE_RATE', '150'],
     ['WORKER_SHUTDOWN_TIMEOUT_MS', 'soon'],
     ['ACCOUNT_LOCKOUT_ENABLED', 'maybe'],
+    ['REQUIRE_VERIFIED_EMAIL', 'maybe'],
     ['SENTRY_ENABLED', 'ture'],
     ['AUDIT_ENABLED', 'enabled']
   ])('rejects %s=%s at startup', (key, value) => {

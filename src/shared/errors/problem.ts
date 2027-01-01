@@ -57,6 +57,7 @@ export const PROBLEM_TITLES: Record<ErrorCode, string> = {
   AUTH_INVALID_CREDENTIALS: 'Invalid email or password',
   AUTH_ACCOUNT_LOCKED: 'Account locked',
   AUTH_ACCOUNT_INACTIVE: 'Account inactive',
+  AUTH_EMAIL_NOT_VERIFIED: 'Email not verified',
   AUTH_PASSWORD_CHANGE_REQUIRED: 'Password change required',
   PASSWORD_CHANGE_COOLDOWN: 'Password changed too recently',
   PASSWORD_TOO_WEAK: 'Password too weak',

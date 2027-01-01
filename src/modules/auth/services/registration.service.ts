@@ -15,8 +15,9 @@ import { RegisterUserDto } from '../dto/register.dto'
 const VERIFICATION_TTL_MS = 24 * 60 * 60 * 1000
 
 /**
- * Sign-up and email verification. A new account can sign in at once; verifying the
- * email (a single-use link, valid 24 hours, stored hashed) marks it verified.
+ * Sign-up and email verification. A new account can sign in at once, unless
+ * REQUIRE_VERIFIED_EMAIL is on; verifying the email (a single-use link, valid 24 hours,
+ * stored hashed) marks it verified.
  */
 @Injectable()
 export class RegistrationService {

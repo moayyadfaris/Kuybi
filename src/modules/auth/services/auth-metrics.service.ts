@@ -37,6 +37,6 @@ export const authMetricsProviders = [
   makeCounterProvider({
     name: 'auth_failed_logins_total',
     help: 'Failed login attempts by reason',
-    labelNames: ['reason'] // user_not_found | invalid_password | account_locked | user_inactive
+    labelNames: ['reason'] // LoginFailureReason
   })
 ]

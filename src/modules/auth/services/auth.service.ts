@@ -1,4 +1,11 @@
-import { HttpException, HttpStatus, Injectable, UnauthorizedException } from '@nestjs/common'
+import {
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  UnauthorizedException
+} from '@nestjs/common'
+import { ConfigService } from '@nestjs/config'
 import { ErrorCode } from '@shared/errors'
 import { errorMessage } from '@shared/utils/error.util'
 import { createHash } from 'crypto'
@@ -54,7 +61,8 @@ export class AuthService {
     private readonly accessTokenService: AccessTokenService,
     private readonly sentryService: SentryService,
     private readonly metrics: AuthMetrics,
-    private readonly passwordHasher: PasswordHasher
+    private readonly passwordHasher: PasswordHasher,
+    private readonly config: ConfigService
   ) {}
 
   /**
@@ -138,11 +146,34 @@ export class AuthService {
       })
     }
 
+    // Only said to someone who knows the password, so it reveals no accounts
+    if (!this.emailIsGoodEnough(user)) {
+      await this.recordFailedLogin(
+        { reason: 'email_not_verified', user },
+        { userId: user.id },
+        context,
+        onFailure
+      )
+      throw new ForbiddenException({
+        code: ErrorCode.AUTH_EMAIL_NOT_VERIFIED,
+        message: 'Verify your email address before you sign in'
+      })
+    }
+
     // Successful login - reset failed attempts counter
     await this.accountLockoutService.resetFailedAttempts(user.id)
     await this.upgradePasswordHash(user.id, password, passwordHash)
 
     return user
+  }
+
+  /**
+   * False only when verified emails are required and this account has none. An admin can vouch
+   * for an account (isVerified) whose address gets no mail, such as the seeded admin's.
+   */
+  private emailIsGoodEnough(user: Pick<User, 'isEmailVerified' | 'isVerified'>): boolean {
+    if (!this.config.get<boolean>('auth.requireVerifiedEmail')) return true
+    return user.isEmailVerified || user.isVerified
   }
 
   /**
@@ -272,6 +303,11 @@ export class AuthService {
     if (!user || !user.isActive) {
       await this.sessionsService.revokeSession(tokenId, 'user_inactive')
       throw new UnauthorizedException(refreshTokenInvalid('User unavailable'))
+    }
+    // Signed in before verified emails were required
+    if (!this.emailIsGoodEnough(user)) {
+      await this.sessionsService.revokeSession(tokenId, 'email_not_verified')
+      throw new UnauthorizedException(refreshTokenInvalid('Email not verified'))
     }
     // Opened before the password was reset (by email or by an admin): void
     if (session.credentialsVersion !== user.credentialsVersion) {

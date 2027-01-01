@@ -19077,6 +19077,7 @@
               "AUTH_INVALID_CREDENTIALS",
               "AUTH_ACCOUNT_LOCKED",
               "AUTH_ACCOUNT_INACTIVE",
+              "AUTH_EMAIL_NOT_VERIFIED",
               "AUTH_PASSWORD_CHANGE_REQUIRED",
               "PASSWORD_CHANGE_COOLDOWN",
               "PASSWORD_TOO_WEAK",

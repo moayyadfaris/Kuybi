@@ -100,6 +100,10 @@ class KuybiEnvironment extends BaseEnvironment {
 
   @IsBooleanText()
   @IsOptional()
+  REQUIRE_VERIFIED_EMAIL?: string
+
+  @IsBooleanText()
+  @IsOptional()
   ACCOUNT_LOCKOUT_ENABLED?: string
 
   @Type(() => Number)

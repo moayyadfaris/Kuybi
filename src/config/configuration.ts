@@ -48,6 +48,8 @@ export default () => {
       jwtAccessExpiresIn: process.env.JWT_ACCESS_EXPIRES_IN || '10m',
       // Lifetime of a session and its refresh token (JWT_REFRESH_EXPIRES_IN, e.g. 30d)
       sessionDays: parseDurationDays(process.env.JWT_REFRESH_EXPIRES_IN || '7d'),
+      // Refuse sign-in until the emailed link was opened
+      requireVerifiedEmail: parseBoolean(process.env.REQUIRE_VERIFIED_EMAIL, false),
       passwordChangeCooldownHours: parseNumber(process.env.PASSWORD_CHANGE_COOLDOWN_HOURS, 1),
       enableBreachDetection: parseBoolean(process.env.ENABLE_BREACH_DETECTION, true),
       // Sessions one user may hold; a new sign-in ends the oldest beyond it

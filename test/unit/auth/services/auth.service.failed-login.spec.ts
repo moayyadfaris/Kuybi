@@ -16,7 +16,13 @@ jest.mock('bcrypt', () => {
 const EMAIL = 'Someone.Private@example.com'
 
 function setup(
-  overrides: { user?: unknown; passwordHash?: string; lockInfo?: object; rounds?: number } = {}
+  overrides: {
+    user?: unknown
+    passwordHash?: string
+    lockInfo?: object
+    rounds?: number
+    requireVerifiedEmail?: boolean
+  } = {}
 ) {
   const logger = { info: jest.fn(), warn: jest.fn(), error: jest.fn() }
   const sentry = { captureMessage: jest.fn(), captureException: jest.fn() }
@@ -44,7 +50,8 @@ function setup(
     {} as never, // access tokens
     sentry as never,
     metrics as never,
-    new PasswordHasher({ get: () => overrides.rounds ?? 4 } as unknown as ConfigService)
+    new PasswordHasher({ get: () => overrides.rounds ?? 4 } as unknown as ConfigService),
+    { get: () => overrides.requireVerifiedEmail ?? false } as unknown as ConfigService
   )
   return { service, logger, sentry, metrics, users }
 }
@@ -95,6 +102,50 @@ describe('AuthService failed logins', () => {
 
     expect(sentry.captureMessage).toHaveBeenCalledTimes(1)
     expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain(EMAIL)
+  })
+
+  describe('an email that is not verified', () => {
+    const user = {
+      id: 'u1',
+      email: EMAIL,
+      isActive: true,
+      isVerified: false,
+      isEmailVerified: false
+    }
+    const attempt = async (password: string, requireVerifiedEmail: boolean, changes = {}) => {
+      const passwordHash = await bcrypt.hash('correct-password', 4)
+      const t = setup({ user: { ...user, ...changes }, passwordHash, requireVerifiedEmail })
+      return { ...t, login: t.service.validateUser(EMAIL, password) }
+    }
+
+    it('may sign in unless the setting is on', async () => {
+      await expect((await attempt('correct-password', false)).login).resolves.toMatchObject(user)
+    })
+
+    it('is refused when it is on, and counted', async () => {
+      const { login, metrics } = await attempt('correct-password', true)
+      await expect(login).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'AUTH_EMAIL_NOT_VERIFIED' }
+      })
+      expect(metrics.incrementFailedLogin).toHaveBeenCalledWith('email_not_verified')
+    })
+
+    it('is not revealed to someone without the password', async () => {
+      const { login } = await attempt('wrong-password', true)
+      await expect(login).rejects.toMatchObject({
+        status: 401,
+        response: { code: 'AUTH_INVALID_CREDENTIALS' }
+      })
+    })
+
+    it.each([{ isEmailVerified: true }, { isVerified: true }])(
+      'does not matter for an account with %j',
+      async changes => {
+        const { login } = await attempt('correct-password', true, changes)
+        await expect(login).resolves.toMatchObject(changes)
+      }
+    )
   })
 
   describe('password hash upgrade on login', () => {

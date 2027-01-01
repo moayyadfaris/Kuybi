@@ -1030,6 +1030,7 @@ clients usually handle:
 | `AUTH_INVALID_CREDENTIALS`                                                                     | 401      | Show "wrong email or password"                      |
 | `AUTH_ACCOUNT_LOCKED`                                                                          | 423      | Show the lock; `details.unlockIn` is in seconds     |
 | `AUTH_ACCOUNT_INACTIVE`                                                                        | 401      | Account disabled                                    |
+| `AUTH_EMAIL_NOT_VERIFIED`                                                                      | 403      | Offer to send the link again                        |
 | `AUTH_PASSWORD_CHANGE_REQUIRED`                                                                | 403      | Send the user to change their password              |
 | `PASSWORD_CHANGE_COOLDOWN`                                                                     | 429      | Password changed recently; `details.canChangeAfter` |
 | `PASSWORD_TOO_WEAK`                                                                            | 400      | Show `details.feedback`                             |

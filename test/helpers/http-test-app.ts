@@ -48,6 +48,11 @@ interface TokenKeySettings {
   jwtActiveKey?: string
 }
 
+/** Off in tests unless asked for, as in production */
+interface SignInSettings {
+  requireVerifiedEmail?: boolean
+}
+
 const PASSWORD = 'Password123!'
 
 /**
@@ -60,7 +65,7 @@ export async function createHttpTestApp(
   modules: Array<Type<unknown> | DynamicModule>,
   options: {
     resetTables?: string[]
-    auth?: Partial<typeof testConfig.auth> & TokenKeySettings
+    auth?: Partial<typeof testConfig.auth> & TokenKeySettings & SignInSettings
   } = {}
 ): Promise<HttpTestApp> {
   const cache = new InMemoryCacheService()

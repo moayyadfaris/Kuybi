@@ -46,6 +46,8 @@ export const ErrorCode = {
   /** Too many failed sign-ins; `details.unlockIn` says when to retry */
   AUTH_ACCOUNT_LOCKED: 'AUTH_ACCOUNT_LOCKED',
   AUTH_ACCOUNT_INACTIVE: 'AUTH_ACCOUNT_INACTIVE',
+  /** The password was right, but REQUIRE_VERIFIED_EMAIL is on: open the emailed link first */
+  AUTH_EMAIL_NOT_VERIFIED: 'AUTH_EMAIL_NOT_VERIFIED',
   /** Only the password-change endpoints accept this token: change the password first */
   AUTH_PASSWORD_CHANGE_REQUIRED: 'AUTH_PASSWORD_CHANGE_REQUIRED',
   /** The password was changed recently; `details.canChangeAfter` says when it can change again */
