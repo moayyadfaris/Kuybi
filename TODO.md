@@ -30,11 +30,11 @@ Plain npm scripts, next to `create:service` and `update:service`. A published `k
 
 - [x] **Service-to-service sign-in.** A job in one service can call another with a token of its own, limited to that service and to the permissions it gets there. CI checks it with separate processes. See [decision record 0015](docs/adr/0015-service-sign-in.md).
 - [x] An older service can be updated. A project made with 0.2.0 was updated, built and checked with the others.
-- [ ] **Release.** The version, the changelog, and the guide on the website.
+- [x] **Release.** [Version 0.3.0](https://github.com/moayyadfaris/Kuybi/releases/tag/v0.3.0), 1 January 2027. The website describes it.
 
 ## v0.4.0 · Services that work together
 
-The [design](docs/planning/EXAMPLE_SHOP_DESIGN.md) is proposed, not approved.
+The [design](docs/planning/EXAMPLE_SHOP_DESIGN.md) is accepted, and the example is being built.
 
 - [ ] **A small example, in its own repository.** Kuybi, Products and Orders, each with its own database. Show one sign-in, permissions per service, a call from one service to another, and a trace across all of them. Explain when a module would have been enough.
 - [ ] Test the example: repeated requests, one service down, one service updated alone. One order stays one order.

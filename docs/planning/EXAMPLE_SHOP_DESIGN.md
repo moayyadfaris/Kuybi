@@ -1,6 +1,6 @@
 # Example: a small shop from three applications
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2027-01-01
 - **For:** v0.4.0 in the [roadmap](../../TODO.md)
 - **Needs:** Kuybi 0.3.0, for [calls between services](../adr/0015-service-sign-in.md)
