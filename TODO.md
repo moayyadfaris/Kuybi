@@ -40,6 +40,7 @@ The [design](docs/planning/EXAMPLE_SHOP_DESIGN.md) is built: the [example shop](
 - [x] **A small example, in its own repository.** Kuybi, Products and Orders, each with its own database. Show one sign-in, permissions per service, a call from one service to another, and a trace across all of them. Explain when a module would have been enough.
 - [x] Test the example: repeated requests, one service down, one service replaced alone. One order stays one order.
 - [x] Give the website a tested walkthrough, linked to a fixed version of the example.
+- [x] **Release.** [Version 0.4.0](https://github.com/moayyadfaris/Kuybi/releases/tag/v0.4.0), 1 January 2027. It also adds `REQUIRE_VERIFIED_EMAIL`, off by default. The website describes it.
 
 Payments and Notifications follow only if this example leaves something important unexplained.
 
