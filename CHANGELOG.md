@@ -4,7 +4,10 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
-## Unreleased
+## 0.3.0 - 2027-01-01
+
+Services can call each other. Until now, sign-in covered people only, so a scheduled job had no safe way
+to call another service.
 
 **Before you upgrade**
 
@@ -14,7 +17,8 @@ are listed under **Before you upgrade**.
 - To use calls between services in a project you already created, run `npm run update:service` for it,
   and add `KUYBI_SERVICE_NAME` and `KUYBI_SERVICE_SECRET` to its settings. To be called, also give
   `servicePermissions` to `ServiceAuthModule.forRoot()` in `src/app.module.ts`. Without these steps the
-  project works as before.
+  project works as before. The update names `idempotency-key.entity.ts` as a possible table change: only
+  a comment changed, so it needs no migration.
 
 **Added**
 
