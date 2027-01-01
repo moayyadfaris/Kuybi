@@ -35,11 +35,11 @@ Plain npm scripts, next to `create:service` and `update:service`. A published `k
 
 ## v0.4.0 · Services that work together
 
-The [design](docs/planning/EXAMPLE_SHOP_DESIGN.md) is accepted, and the example is being built.
+The [design](docs/planning/EXAMPLE_SHOP_DESIGN.md) is built: the [example shop](https://github.com/moayyadfaris/kuybi-example-shop) 1.0.0 is public, with a [walkthrough](https://kuybi.dev/docs/guides/example-shop).
 
-- [ ] **A small example, in its own repository.** Kuybi, Products and Orders, each with its own database. Show one sign-in, permissions per service, a call from one service to another, and a trace across all of them. Explain when a module would have been enough.
-- [ ] Test the example: repeated requests, one service down, one service updated alone. One order stays one order.
-- [ ] Give the website a tested walkthrough, linked to a fixed version of the example.
+- [x] **A small example, in its own repository.** Kuybi, Products and Orders, each with its own database. Show one sign-in, permissions per service, a call from one service to another, and a trace across all of them. Explain when a module would have been enough.
+- [x] Test the example: repeated requests, one service down, one service replaced alone. One order stays one order.
+- [x] Give the website a tested walkthrough, linked to a fixed version of the example.
 
 Payments and Notifications follow only if this example leaves something important unexplained.
 
