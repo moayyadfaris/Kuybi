@@ -28,7 +28,7 @@ Plain npm scripts, next to `create:service` and `update:service`. A published `k
 
 ## v0.3.0 · Services that work together
 
-- [ ] **Service-to-service sign-in.** Shared sign-in covers people only, so a scheduled job has no safe way to call another service. Design it first, in an ADR: separate from user sessions, limited permissions, key rotation, audit records. Then build it.
+- [x] **Service-to-service sign-in.** A job in one service can call another with a token of its own, limited to that service and to the permissions it gets there. CI checks it with separate processes. See [decision record 0015](docs/adr/0015-service-sign-in.md).
 - [ ] **A small example, in its own repository.** Kuybi, Products and Orders, each with its own database. Show one sign-in, permissions per service, a call from one service to another, and a trace across all of them. Explain when a module would have been enough.
 - [ ] Test the example: repeated requests, one service down, one service updated alone. One order stays one order.
 - [ ] Give the website a tested walkthrough, linked to a fixed version of the example.

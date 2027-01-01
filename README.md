@@ -171,8 +171,12 @@ point of failure. The price: a service notices a sign-out only when the token ex
 minutes by default. Mark the routes that cannot wait with `@RequireLiveSession()`, and those ask
 Kuybi every time.
 
+A job has no person behind it, so a service can also call another as itself. Kuybi gives it a token for
+that one service, and the called service decides what the caller may do.
+
 Read [how to build a service](./src/service/README.md), or why it works this way:
-[shared sign-in](./docs/adr/0013-shared-sign-in.md), [two editions](./docs/adr/0014-two-editions.md).
+[shared sign-in](./docs/adr/0013-shared-sign-in.md), [two editions](./docs/adr/0014-two-editions.md),
+[calls between services](./docs/adr/0015-service-sign-in.md).
 
 ## Performance
 
@@ -195,14 +199,14 @@ published, including sign-in, which is slow on purpose. Run it yourself with `np
 
 Rules that nobody checks fade. These run on every push to `main` and every pull request:
 
-| Promise                       | What checks it                                                                                 |
-| ----------------------------- | ---------------------------------------------------------------------------------------------- |
-| It works                      | More than 1,100 tests, about half of them against a real PostgreSQL and Redis                  |
-| Modules stay separate         | ESLint refuses an import into another module's internals; `check:module-graph` refuses circles |
-| The database matches the code | Tests build it from the real migrations, and stop if they differ from the entities             |
-| The API reference is true     | The committed [OpenAPI document](./docs/api/openapi.json) must match the code                  |
-| `create:service` really works | CI creates a project, builds and tests it, and signs in to it through Kuybi                    |
-| Dependencies are safe to ship | `npm audit` fails on known high-severity problems                                              |
+| Promise                       | What checks it                                                                                             |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| It works                      | More than 1,100 tests, about half of them against a real PostgreSQL and Redis                              |
+| Modules stay separate         | ESLint refuses an import into another module's internals; `check:module-graph` refuses circles             |
+| The database matches the code | Tests build it from the real migrations, and stop if they differ from the entities                         |
+| The API reference is true     | The committed [OpenAPI document](./docs/api/openapi.json) must match the code                              |
+| `create:service` really works | CI creates a project, builds and tests it, signs in to it through Kuybi, and lets services call each other |
+| Dependencies are safe to ship | `npm audit` fails on known high-severity problems                                                          |
 
 The reasons behind the larger choices, and what each one costs, are in
 [15 decision records](./docs/adr/README.md).

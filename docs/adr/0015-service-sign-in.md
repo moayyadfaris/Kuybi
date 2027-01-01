@@ -50,3 +50,6 @@ accounts, the life of a secret, the token's contents, that Kuybi refuses it, and
 `test/unit/core/service-auth/service-auth.spec.ts` covers the called service: every kind of wrong
 token, permissions, and a service without a name. `service-calls.spec.ts` beside it covers
 the calling service: one token for many calls, renewal, and Kuybi being down.
+
+`npm run check:editions` (CI) runs Kuybi and three services as separate processes. A job of one calls
+another, also after Kuybi has stopped, and the token is refused everywhere else.

@@ -2,11 +2,12 @@
 /**
  * Starts both editions as they run in production (built, separate processes, each with its
  * worker) and checks that they work side by side: one sign-in is accepted by both, a
- * sign-out reaches the service, and neither touches the other's jobs or database.
+ * sign-out reaches the service, and neither touches the other's jobs or database. Two more
+ * services (lib/calling-services.js) check that a job of one can call the other.
  *
  * Usage: npm run build && npm run build:service && npm run check:editions
  *    or: npm run check:editions -- --service ../orders   (a built project of create:service)
- * Needs PostgreSQL and Redis (TEST_DB_*, TEST_REDIS_*). It creates two databases, removes
+ * Needs PostgreSQL and Redis (TEST_DB_*, TEST_REDIS_*). It creates three databases, removes
  * them at the end, and refuses to start unless Redis databases 12 and 13 are empty.
  */
 const { spawn, spawnSync } = require('node:child_process')
@@ -16,6 +17,7 @@ const net = require('node:net')
 const os = require('node:os')
 const path = require('node:path')
 const { parseArgs } = require('node:util')
+const { Queue } = require('bullmq')
 const Redis = require('ioredis')
 const { Client } = require('pg')
 
@@ -42,7 +44,11 @@ const redisAt = {
   host: env.TEST_REDIS_HOST || 'localhost',
   port: Number(env.TEST_REDIS_PORT || 6379)
 }
-const databases = { kuybi: 'kuybi_editions_check', service: 'kuybi_service_editions_check' }
+const databases = {
+  kuybi: 'kuybi_editions_check',
+  service: 'kuybi_service_editions_check',
+  calls: 'kuybi_calls_editions_check'
+}
 const children = []
 
 const freePort = () =>
@@ -122,28 +128,99 @@ function run(file, variables) {
   assert.equal(result.status, 0, `${file} failed:\n${result.stdout}${result.stderr}`)
 }
 
-function start(name, file, variables) {
+function start(name, file, variables, args = []) {
   const log = path.join(dir, `${name}.log`)
   const out = fs.openSync(log, 'w')
-  const child = spawn('node', [file], { cwd: dir, env: variables, stdio: ['ignore', out, out] })
+  const child = spawn('node', [file, ...args], {
+    cwd: dir,
+    env: variables,
+    stdio: ['ignore', out, out]
+  })
   const exited = new Promise(resolve => child.once('exit', code => resolve(code)))
   children.push({ name, child, exited, log })
 }
 
-async function call(base, method, url, { token, body } = {}) {
+async function call(base, method, url, { token, body, form } = {}) {
   const response = await fetch(base + url, {
     method,
     headers: {
       ...(token && { authorization: `Bearer ${token}` }),
       ...(body && { 'content-type': 'application/json' })
     },
-    body: body && JSON.stringify(body)
+    body: form ? new URLSearchParams(form) : body && JSON.stringify(body)
   })
   const text = await response.text()
   return { status: response.status, body: text ? JSON.parse(text) : undefined }
 }
 
 const ok = message => console.log(`ok  ${message}`)
+
+/** Starts "billing" and the worker of "orders", and lets a job of orders call billing */
+async function startCallingServices({ kuybi, admin, serviceEnv }) {
+  const addAccount = async name => {
+    const added = await call(kuybi, 'POST', '/api/v1/service-accounts', {
+      token: admin,
+      body: { name }
+    })
+    assert.equal(added.status, 201, JSON.stringify(added.body))
+    return added.body.data.secret
+  }
+  const secret = await addAccount('orders')
+  const strangerSecret = await addAccount('stranger')
+  const tokenOf = async (name, client_secret) => {
+    const { status, body } = await call(kuybi, 'POST', '/oauth/token', {
+      form: {
+        grant_type: 'client_credentials',
+        client_id: name,
+        client_secret,
+        audience: 'billing'
+      }
+    })
+    assert.equal(status, 200, JSON.stringify(body))
+    return body.access_token
+  }
+
+  const port = await freePort()
+  const billing = `http://127.0.0.1:${port}`
+  const settingsOf = (name, more) => ({
+    ...serviceEnv,
+    APP_PORT: String(port),
+    APP_NAMESPACE: name,
+    DB_NAME: databases.calls,
+    LOG_DIR: path.join(dir, name),
+    SWAGGER_ENABLED: 'false',
+    KUYBI_SERVICE_NAME: name,
+    ...more
+  })
+  const ordersEnv = settingsOf('orders', { KUYBI_SERVICE_SECRET: secret, BILLING_URL: billing })
+  run(path.join(SERVICE, 'database/scripts/run-migrations.js'), ordersEnv)
+  const file = path.join(__dirname, 'lib/calling-services.js')
+  start('billing', file, settingsOf('billing', { THROTTLE_LIMIT: '1' }), [SERVICE, 'billing'])
+  start('orders-worker', file, ordersEnv, [SERVICE, 'orders'])
+  await until('billing is ready', () => fetch(`${billing}/api/health/ready`).then(r => r.ok))
+
+  const queue = new Queue('refunds', {
+    connection: { ...redisAt, db: REDIS_QUEUE_DB },
+    prefix: 'bull-orders'
+  })
+  const refund = async amount => {
+    const { id } = await queue.add('refund', { amount }, { attempts: 1 })
+    const job = await until('the job of orders ends', async () => {
+      const found = await queue.getJob(id)
+      return found?.finishedOn && found
+    })
+    assert.equal(job.failedReason, undefined)
+    assert.equal(job.returnvalue.status, 201, JSON.stringify(job.returnvalue))
+    assert.deepEqual(job.returnvalue.body.data, { caller: 'orders', amount })
+  }
+  return {
+    refund,
+    billing,
+    token: await tokenOf('orders', secret),
+    stranger: await tokenOf('stranger', strangerSecret),
+    close: () => queue.close()
+  }
+}
 
 async function check(admin, redis, cache, mail) {
   for (const name of Object.values(databases)) {
@@ -205,11 +282,22 @@ async function check(admin, redis, cache, mail) {
   })
   assert.equal(registered.status, 201, JSON.stringify(registered.body))
   await until('the account email arrives', () => mail.mails.some(text => text.includes(email)))
+  const root = { email: 'root@example.com', password: PASSWORD }
+  const added = await call(kuybi, 'POST', '/api/v1/auth/register', {
+    body: { ...root, firstName: 'Root', lastName: 'Lee' }
+  })
+  assert.equal(added.status, 201, JSON.stringify(added.body))
   ok("Kuybi's worker sent the account email")
 
   const kuybiDb = new Client({ ...pg, database: databases.kuybi })
   await kuybiDb.connect()
   await kuybiDb.query('UPDATE users SET "isEmailVerified" = true, "isActive" = true')
+  const made = await kuybiDb.query(
+    `INSERT INTO user_roles ("userId", "roleId")
+     SELECT u.id, r.id FROM users u, roles r WHERE u.email = $1 AND r.name = 'super-admin'`,
+    [root.email]
+  )
+  assert.equal(made.rowCount, 1)
   await kuybiDb.end()
 
   const signedIn = await call(kuybi, 'POST', '/api/v1/auth/login', {
@@ -261,6 +349,29 @@ async function check(admin, redis, cache, mail) {
   ])
   ok("the service's database holds only its own tables")
 
+  const rootIn = await call(kuybi, 'POST', '/api/v1/auth/login', { body: root })
+  assert.equal(rootIn.status, 201, JSON.stringify(rootIn.body))
+  const calls = await startCallingServices({
+    kuybi,
+    admin: rootIn.body.data.accessToken,
+    serviceEnv
+  })
+  await calls.refund(5)
+  await calls.refund(6)
+  ok('a job of one service calls another, which knows the caller')
+
+  const refundAs = who =>
+    call(calls.billing, 'POST', '/api/v1/refunds', { token: who, body: { amount: 1 } })
+  assert.equal((await refundAs(calls.token)).status, 201)
+  assert.equal((await refundAs(calls.stranger)).status, 403)
+  assert.equal((await refundAs(token)).status, 401)
+  assert.equal((await call(service, 'GET', notes, { token: calls.token })).status, 401)
+  assert.equal(
+    (await call(kuybi, 'GET', '/api/v1/auth/session/check', { token: calls.token })).status,
+    401
+  )
+  ok('it refuses other services and people; the token opens nothing else')
+
   const remove = id => call(service, 'DELETE', `${notes}/${id}`, { token })
   assert.equal((await remove(first)).status, 204)
   const out = await call(kuybi, 'POST', '/api/v1/auth/logout', { token, body: { refreshToken } })
@@ -277,11 +388,14 @@ async function check(admin, redis, cache, mail) {
   assert.equal((await read(second)).status, 200)
   assert.equal((await remove(second)).status, 503)
   ok('without Kuybi the service keeps working, except for sensitive actions')
+  await calls.refund(7)
+  await calls.close()
+  ok('without Kuybi services still call each other')
 
   const rest = children.filter(item => !stopped.includes(item))
   rest.forEach(({ child }) => child.kill('SIGTERM'))
   for (const { name, exited } of rest) assert.equal(await exited, 0, `${name} exit code`)
-  ok('all four processes stop cleanly')
+  ok('all six processes stop cleanly')
 }
 
 async function main() {
@@ -299,7 +413,7 @@ async function main() {
     for (const { name, log } of children) {
       console.error(`--- ${name}\n${fs.readFileSync(log, 'utf8').slice(-3000)}`)
     }
-    for (const app of ['kuybi', 'service']) {
+    for (const app of ['kuybi', 'service', 'billing', 'orders']) {
       const file = path.join(dir, app, 'error.log')
       if (fs.existsSync(file)) {
         console.error(`--- ${app} errors\n${fs.readFileSync(file, 'utf8').slice(-3000)}`)

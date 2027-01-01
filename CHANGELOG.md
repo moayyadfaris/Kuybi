@@ -11,6 +11,10 @@ are listed under **Before you upgrade**.
 - Run the migrations: they add two tables, `service_accounts` and `service_secrets`.
 - Run `npm run db:seed:acl` if you want to give the new permission, to manage `ServiceAccount`, to a role.
   Super admins need nothing.
+- To use calls between services in a project you already created, run `npm run update:service` for it,
+  and add `KUYBI_SERVICE_NAME` and `KUYBI_SERVICE_SECRET` to its settings. To be called, also give
+  `servicePermissions` to `ServiceAuthModule.forRoot()` in `src/app.module.ts`. Without these steps the
+  project works as before.
 
 **Added**
 

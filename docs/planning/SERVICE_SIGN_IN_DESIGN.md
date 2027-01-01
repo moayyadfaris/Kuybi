@@ -209,7 +209,7 @@ Each step can be merged by itself.
    **Done.**
 2. `@ServiceRoute` and the permissions in Kuybi Service. **Done.**
 3. The calling side, with the token kept in memory. **Done.**
-4. The check with two services, the guide on kuybi.dev, and the changelog.
+4. The check with two services, the guide on kuybi.dev, and the changelog. **Done.**
 
 After that the example with Products and Orders from the roadmap can use it.
 
