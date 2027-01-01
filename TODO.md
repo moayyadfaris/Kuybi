@@ -31,6 +31,7 @@ Plain npm scripts, next to `create:service` and `update:service`. A published `k
 - [x] **Service-to-service sign-in.** A job in one service can call another with a token of its own, limited to that service and to the permissions it gets there. CI checks it with separate processes. See [decision record 0015](docs/adr/0015-service-sign-in.md).
 - [x] An older service can be updated. A project made with 0.2.0 was updated, built and checked with the others.
 - [x] **Release.** [Version 0.3.0](https://github.com/moayyadfaris/Kuybi/releases/tag/v0.3.0), 1 January 2027. The website describes it.
+- [x] **Fix.** [Version 0.3.1](https://github.com/moayyadfaris/Kuybi/releases/tag/v0.3.1), 1 January 2027: a proxy's health checks no longer use up the rate limit. The example found it.
 
 ## v0.4.0 · Services that work together
 
