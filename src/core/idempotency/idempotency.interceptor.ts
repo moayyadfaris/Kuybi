@@ -10,6 +10,7 @@ import {
   UnprocessableEntityException
 } from '@nestjs/common'
 import { ErrorCode } from '@shared/errors'
+import { serviceSubject } from '@shared/utils/service-name'
 import { createHash } from 'crypto'
 import { Request, Response } from 'express'
 import { from, Observable, of, throwError } from 'rxjs'
@@ -41,7 +42,7 @@ type UploadedFiles = {
  * The outcome is stored after the work has committed. The handler must save its work
  * through IdempotentWork, or a failure in between makes a retry do it again.
  *
- * A key belongs to one concrete request: the user, method and actual path (not the route
+ * A key belongs to one concrete request: the user or calling service, method and actual path (not the route
  * template: /content/news and /content/events are different resources), and a
  * fingerprint of the query, body and uploaded files.
  */
@@ -112,7 +113,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
     }
 
     const path = (request.originalUrl || request.url).split('?')[0]
-    const scope = `${request.user?.id ?? 'anonymous'}:${request.method} ${path}`
+    const caller = request.callingService && serviceSubject(request.callingService)
+    const scope = `${caller ?? request.user?.id ?? 'anonymous'}:${request.method} ${path}`
 
     return from(this.idempotency.begin(scope, key, fingerprint(request))).pipe(
       mergeMap(result => {

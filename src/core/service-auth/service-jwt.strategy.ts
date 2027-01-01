@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config'
 import { PassportStrategy } from '@nestjs/passport'
 import { ErrorCode } from '@shared/errors'
 import { Request } from 'express'
-import { ExtractJwt, Strategy } from 'passport-jwt'
+import { ExtractJwt, SecretOrKeyProvider, Strategy } from 'passport-jwt'
 
 import { PUBLISHED_KEY_ALGORITHM, readHeader, tokenError } from '@core/auth/token-keyring'
 
@@ -19,20 +19,8 @@ import { ServiceUser } from './service-user'
 export class ServiceJwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(config: ConfigService, keys: KuybiKeys) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
-      // Only this one: a public key must never be usable as a shared secret
-      algorithms: [PUBLISHED_KEY_ALGORITHM],
-      issuer: config.getOrThrow<string>('signIn.issuer'),
-      audience: config.getOrThrow<string>('signIn.audience'),
-      ignoreExpiration: false,
-      passReqToCallback: true,
-      secretOrKeyProvider: (_req, token: string, done) => {
-        keyFor(token, keys).then(
-          // jsonwebtoken takes a KeyObject; only passport-jwt's types do not say so
-          key => done(null, key as unknown as string),
-          (error: unknown) => done(error)
-        )
-      }
+      ...kuybiTokenOptions(config, keys, config.getOrThrow<string>('signIn.audience')),
+      passReqToCallback: true
     })
   }
 
@@ -51,6 +39,26 @@ export class ServiceJwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       email: typeof email === 'string' ? email : '',
       roles: Array.isArray(roles) ? roles.filter(role => typeof role === 'string') : []
     }
+  }
+}
+
+/** For a token that Kuybi signed with a published key, for this audience */
+export function kuybiTokenOptions(config: ConfigService, keys: KuybiKeys, audience: string) {
+  const secretOrKeyProvider: SecretOrKeyProvider = (_req, token: string, done) => {
+    keyFor(token, keys).then(
+      // jsonwebtoken takes a KeyObject; only passport-jwt's types do not say so
+      key => done(null, key as unknown as string),
+      (error: unknown) => done(error)
+    )
+  }
+  return {
+    jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+    // Only this one: a public key must never be usable as a shared secret
+    algorithms: [PUBLISHED_KEY_ALGORITHM] as (typeof PUBLISHED_KEY_ALGORITHM)[],
+    issuer: config.getOrThrow<string>('signIn.issuer'),
+    audience,
+    ignoreExpiration: false,
+    secretOrKeyProvider
   }
 }
 

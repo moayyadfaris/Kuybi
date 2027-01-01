@@ -21,6 +21,10 @@ it has no token, and the called service cannot tell who is calling. The
 - The token is signed with the published key and lives 10 minutes. It has `sub: service:<caller>`
   and `aud: kuybi:<called>`, and no session, role or email. Shared sign-in must be on.
 - Kuybi does not say what a service may do. The called service decides that.
+- In the called service only routes with `@ServiceRoute` accept these tokens, and those accept no
+  people. `servicePermissions` lists what each caller may do; one that is not listed may do nothing.
+  The caller is not put in `request.user`, which always means a person.
+- These routes have no rate limit by address, because all calls of a service come from one.
 - Kuybi's own API refuses these tokens, because they have no session.
 - Managing accounts needs the permission `manage ServiceAccount`. By default only super-admins have
   it, and the `admin` role is left out on purpose.
@@ -40,4 +44,5 @@ it has no token, and the called service cannot tell who is calling. The
 
 `test/integration/service-accounts/service-accounts.integration.spec.ts` covers who may manage
 accounts, the life of a secret, the token's contents, that Kuybi refuses it, and what is recorded.
-The rules for the called and the calling service get their tests together with their code.
+`test/unit/core/service-auth/service-auth.spec.ts` covers the called service: every kind of wrong
+token, permissions, and a service without a name. The calling side gets its tests with its code.

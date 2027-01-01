@@ -1,5 +1,5 @@
 import { Action } from '@core/authorization'
-import { RolePermissions } from '@core/service-auth'
+import { RolePermissions, ServicePermissions } from '@core/service-auth'
 
 /** What permissions are about in this service */
 export enum Subject {
@@ -21,3 +21,9 @@ export const permissions: RolePermissions<Subject> = {
   ],
   admin: [{ action: Action.Manage, subject: Subject.Note }]
 }
+
+/**
+ * What other services may do on routes with @ServiceRoute, by their name in Kuybi. One that is
+ * not listed may do nothing: `orders: [{ action: Action.Create, subject: Subject.Note }]`
+ */
+export const servicePermissions: ServicePermissions<Subject> = {}

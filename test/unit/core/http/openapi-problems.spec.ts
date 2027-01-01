@@ -33,4 +33,21 @@ describe('addProblemResponses', () => {
     expect(result.components?.schemas).toHaveProperty('ProblemDetails')
     expect(result.components?.schemas).toHaveProperty('FieldError')
   })
+
+  it('keeps the errors of a raw path that follows another standard', () => {
+    const content = { 'application/json': { schema: { type: 'object' } } }
+    const responses: Record<string, unknown> = {
+      '400': { description: 'Not a problem document', content },
+      '429': { description: 'Says nothing about its form' }
+    }
+    const result = addProblemResponses({
+      openapi: '3.0.0',
+      info: { title: 't', version: '1' },
+      paths: { '/oauth/token': { post: { responses } } }
+    } as unknown as OpenAPIObject)
+    const found = (result.paths['/oauth/token'].post as { responses: any }).responses
+
+    expect(found['400'].content).toEqual(content)
+    expect(found['429'].content).toHaveProperty(['application/problem+json'])
+  })
 })

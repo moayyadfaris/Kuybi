@@ -207,7 +207,7 @@ Each step can be merged by itself.
 
 1. Accounts, secrets and the token endpoint in Kuybi, with their audit entries, and decision record 0015.
    **Done.**
-2. `@ServiceRoute` and the permissions in Kuybi Service.
+2. `@ServiceRoute` and the permissions in Kuybi Service. **Done.**
 3. The calling side, with the token kept in memory.
 4. The check with two services, the guide on kuybi.dev, and the changelog.
 

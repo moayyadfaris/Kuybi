@@ -12,7 +12,12 @@ import { IdempotentWork } from '@core/idempotency/idempotent-work.service'
 
 const handler = function create() {}
 
-function contextFor(userId: string | undefined, key: string | undefined, body: object = { a: 1 }) {
+function contextFor(
+  userId: string | undefined,
+  key: string | undefined,
+  body: object = { a: 1 },
+  callingService?: string
+) {
   const request = {
     method: 'POST',
     originalUrl: '/api/v1/stories?draft=1',
@@ -20,6 +25,7 @@ function contextFor(userId: string | undefined, key: string | undefined, body: o
     query: { draft: '1' },
     body,
     user: userId ? { id: userId } : undefined,
+    callingService,
     header: (name: string) => (name === 'idempotency-key' ? key : undefined)
   }
   const response = { setHeader: jest.fn(), status: jest.fn() }
@@ -39,6 +45,21 @@ function serviceWith(begin: IdempotencyService['begin']) {
 }
 
 describe('IdempotencyInterceptor', () => {
+  it('keeps the keys of calling services apart', async () => {
+    const service = serviceWith(async () => ({ kind: 'in_progress' }))
+    const interceptor = new IdempotencyInterceptor(service as never, new IdempotentWork())
+    const scopes: unknown[] = []
+    for (const caller of ['orders', 'reports', undefined]) {
+      const context = contextFor(undefined, 'k', undefined, caller)
+      await lastValueFrom(interceptor.intercept(context, { handle: () => of('ran') })).catch(
+        () => undefined
+      )
+      scopes.push(JSON.stringify(service.begin.mock.lastCall))
+    }
+    expect(new Set(scopes).size).toBe(3)
+    expect(scopes[0]).toContain('service:orders:POST')
+  })
+
   it('answers 409 while the first request with the key is still running', async () => {
     const service = serviceWith(async () => ({ kind: 'in_progress' }))
     const next: CallHandler = { handle: jest.fn(() => of('ran')) }

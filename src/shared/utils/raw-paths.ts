@@ -2,8 +2,8 @@ import { pathOf } from './redact.util'
 
 /**
  * Endpoints whose path and body other software defines: Prometheus metrics, the public
- * keys of shared sign-in (RFC 7517), and tokens for services (RFC 6749). Served without the /api prefix, and the body as it is:
- * no `{ success, data }` envelope and no request id.
+ * keys of shared sign-in (RFC 7517), and tokens for services (RFC 6749). Served without the
+ * /api prefix, and the body as it is: no `{ success, data }` envelope and no request id.
  */
 export const JWKS_PATH = '/.well-known/jwks.json'
 export const SERVICE_TOKEN_PATH = '/oauth/token'

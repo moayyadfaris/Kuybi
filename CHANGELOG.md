@@ -17,8 +17,11 @@ are listed under **Before you upgrade**.
 - Accounts for other services, at `/api/v1/service-accounts`. Each has up to two secrets, so that one
   can be replaced without downtime.
 - `POST /oauth/token`: a service exchanges its secret for a token that names it and works at one other
-  service for 10 minutes. It needs shared sign-in. Checking these tokens in Kuybi Service comes next;
-  until then services refuse them.
+  service for 10 minutes. It needs shared sign-in.
+- Kuybi Service: `@ServiceRoute()` marks a route for other services, and `servicePermissions` says what
+  each of them may do there. All other routes keep refusing services. Set `KUYBI_SERVICE_NAME` to the
+  service's name in Kuybi; without it, every call from a service is refused.
+- The request log names the calling service as `callingService`.
 
 ## 0.2.0 - 2027-01-01
 

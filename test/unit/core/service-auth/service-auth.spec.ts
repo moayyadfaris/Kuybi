@@ -2,10 +2,13 @@
  * A service trusting Kuybi's sign-in, over real HTTP against a stand-in for Kuybi: which
  * tokens it accepts, and what it answers when Kuybi or its keys are not there.
  */
-import { Controller, Get, INestApplication, UseGuards } from '@nestjs/common'
+import { Controller, Get, INestApplication, Post, Req, UseGuards } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
+import { APP_GUARD } from '@nestjs/core'
 import { Test } from '@nestjs/testing'
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { createHmac, generateKeyPairSync, KeyObject } from 'crypto'
+import { Request } from 'express'
 import jwt from 'jsonwebtoken'
 import { createServer, Server } from 'node:http'
 import { AddressInfo } from 'node:net'
@@ -14,7 +17,14 @@ import request from 'supertest'
 import { GetUser, JwtAuthGuard } from '@core/auth'
 import { AbilityGuard, Action, CheckAbility } from '@core/authorization'
 import { EventsModule } from '@core/events'
-import { KuybiKeys, RequireLiveSession, ServiceAuthModule, ServiceUser } from '@core/service-auth'
+import {
+  CallingService,
+  KuybiKeys,
+  RequireLiveSession,
+  ServiceAuthModule,
+  ServiceRoute,
+  ServiceUser
+} from '@core/service-auth'
 
 @Controller()
 class ProbeController {
@@ -35,6 +45,15 @@ class ProbeController {
   @RequireLiveSession()
   payment() {
     return 'paid'
+  }
+}
+
+@Controller('refunds')
+class RefundsController {
+  @Post()
+  @ServiceRoute({ action: Action.Create, subject: 'Refund' })
+  create(@CallingService() caller: string, @Req() req: Request) {
+    return { caller, user: req.user ?? null }
   }
 }
 
@@ -83,15 +102,23 @@ describe('ServiceAuthModule', () => {
     await app?.close()
   })
 
-  const start = async () => {
-    const signIn = { url, issuer: 'kuybi', audience: 'kuybi' }
+  const start = async ({ serviceName = 'billing', limit = 1000 } = {}) => {
+    const signIn = { url, issuer: 'kuybi', audience: 'kuybi', serviceName }
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, load: [() => ({ signIn })] }),
         EventsModule,
-        ServiceAuthModule.forRoot({ reader: [{ action: Action.Read, subject: 'Note' }] })
+        ThrottlerModule.forRoot([{ ttl: 60_000, limit }]),
+        ServiceAuthModule.forRoot(
+          { reader: [{ action: Action.Read, subject: 'Note' }] },
+          {
+            orders: [{ action: Action.Create, subject: 'Refund' }],
+            reports: [{ action: Action.Read, subject: 'Refund' }]
+          }
+        )
       ],
-      controllers: [ProbeController]
+      controllers: [ProbeController, RefundsController],
+      providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }]
     }).compile()
     moduleRef.useLogger(false)
     app = moduleRef.createNestApplication()
@@ -234,5 +261,74 @@ describe('ServiceAuthModule', () => {
     expect(ended.body.code).toBe('AUTH_SESSION_ENDED')
 
     for (session of [undefined, 500, 404]) await get('/payment', token).expect(503)
+  })
+
+  describe('a route for services', () => {
+    /** As POST /oauth/token makes them */
+    const signService = (caller: string, options: Parameters<typeof sign>[1] = {}, extra = {}) =>
+      sign(extra, { subject: `service:${caller}`, audience: 'kuybi:billing', ...options })
+    const refund = (token: string) =>
+      request(app.getHttpServer()).post('/refunds').set('Authorization', `Bearer ${token}`)
+
+    it('knows the caller, and has no user', async () => {
+      await start()
+      const { body } = await refund(signService('orders')).expect(201)
+      expect(body).toEqual({ caller: 'orders', user: null })
+    })
+
+    it('refuses a service that may do something else, or is not listed', async () => {
+      await start()
+      await refund(signService('reports')).expect(403)
+      await refund(signService('unlisted')).expect(403)
+      // Names that every object has
+      await refund(signService('constructor')).expect(403)
+    })
+
+    it("refuses every token that is not a service's for this service", async () => {
+      await start()
+      const bad: Record<string, string> = {
+        'of a person': sign(),
+        'of a super-admin': sign({ ...claims, roles: ['super-admin'] }),
+        'of a person, for this service': sign(claims, { audience: 'kuybi:billing' }),
+        'for another service': signService('orders', { audience: 'kuybi:stock' }),
+        'for everyone': signService('orders', { audience: 'kuybi' }),
+        'with a session': signService('orders', {}, { sid: 's1' }),
+        'of another issuer': signService('orders', { issuer: 'other' }),
+        'signed by another key': signService('orders', { key: k2.privateKey }),
+        'not signed': jwt.sign({}, '', {
+          algorithm: 'none',
+          keyid: 'k1',
+          subject: 'service:orders',
+          issuer: 'kuybi',
+          audience: 'kuybi:billing'
+        }),
+        'not a name': signService('Orders; DROP'),
+        expired: signService('orders', { expiresIn: -1 })
+      }
+      const statuses: Record<string, number> = {}
+      for (const [name, token] of Object.entries(bad)) statuses[name] = (await refund(token)).status
+      expect(statuses).toEqual(Object.fromEntries(Object.keys(bad).map(name => [name, 401])))
+      await request(app.getHttpServer()).post('/refunds').expect(401)
+    })
+
+    it('is closed while the service does not know its own name', async () => {
+      await start({ serviceName: '' })
+      await refund(signService('orders')).expect(401)
+      await refund(signService('orders', { audience: 'kuybi:' })).expect(401)
+      await get('/me', sign()).expect(200)
+    })
+
+    it('has no rate limit, unlike the routes for people', async () => {
+      await start({ limit: 1 })
+      for (let i = 0; i < 3; i++) await refund(signService('orders')).expect(201)
+      await get('/me', sign()).expect(200)
+      await get('/me', sign()).expect(429)
+    })
+
+    it('answers 503 without keys, like the other routes', async () => {
+      keys = undefined
+      await start()
+      await refund(signService('orders')).expect(503)
+    })
   })
 })

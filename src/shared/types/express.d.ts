@@ -8,6 +8,8 @@ declare global {
       receivedAt?: number
       /** Session of the request's access token (`sid` claim); set by JwtStrategy */
       sessionId?: string
+      /** Name of the service that calls a @ServiceRoute; such a request has no user */
+      callingService?: string
     }
 
     /** Authenticated principal attached by JwtStrategy (a User entity) */

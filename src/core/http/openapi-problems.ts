@@ -1,5 +1,6 @@
 import type { OpenAPIObject } from '@nestjs/swagger'
 import { ErrorCode, PROBLEM_CONTENT_TYPE } from '@shared/errors'
+import { isRawPath } from '@shared/utils/raw-paths'
 
 type Schema = Record<string, unknown>
 
@@ -42,6 +43,7 @@ const PROBLEM_CONTENT = {
 /**
  * Documents the error contract: the ProblemDetails and FieldError schemas, and on every
  * operation, its 4xx/5xx responses (or a default 4XX and 5XX) as application/problem+json.
+ * Raw paths follow other standards, so there an error that documents its own form keeps it.
  */
 export function addProblemResponses(document: OpenAPIObject): OpenAPIObject {
   document.components = document.components ?? {}
@@ -51,13 +53,14 @@ export function addProblemResponses(document: OpenAPIObject): OpenAPIObject {
     ProblemDetails: PROBLEM
   }
 
-  for (const pathItem of Object.values(document.paths ?? {})) {
+  for (const [path, pathItem] of Object.entries(document.paths ?? {})) {
     for (const operation of Object.values(pathItem)) {
       if (!operation || typeof operation !== 'object' || !('responses' in operation)) continue
       const responses = (operation as { responses: Record<string, Record<string, unknown>> })
         .responses
       for (const [status, response] of Object.entries(responses)) {
-        if (/^[45]/.test(status)) response.content = PROBLEM_CONTENT
+        if (!/^[45]/.test(status) || (isRawPath(path) && response.content)) continue
+        response.content = PROBLEM_CONTENT
       }
       responses['4XX'] ??= { description: 'Client error', content: PROBLEM_CONTENT }
       responses['5XX'] ??= { description: 'Server error', content: PROBLEM_CONTENT }

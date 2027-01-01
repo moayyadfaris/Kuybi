@@ -18,6 +18,12 @@ describe('validateService', () => {
     expect(check({ ...local, KUYBI_URL: 'localhost:4040' })).toThrow(/KUYBI_URL/)
   })
 
+  it('checks the name of the service, which may be left out', () => {
+    expect(check({ ...local, KUYBI_SERVICE_NAME: 'call-center' })).not.toThrow()
+    expect(check({ ...local, KUYBI_SERVICE_NAME: '' })).not.toThrow()
+    expect(check({ ...local, KUYBI_SERVICE_NAME: 'Call Center' })).toThrow(/KUYBI_SERVICE_NAME/)
+  })
+
   it('refuses plain http to Kuybi outside development, unless chosen', () => {
     const http = { ...deployed, KUYBI_URL: 'http://kuybi:4040' }
     expect(check(deployed)).not.toThrow()

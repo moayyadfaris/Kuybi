@@ -10,7 +10,7 @@ export class IdempotencyKey {
   @PrimaryGeneratedColumn('uuid')
   id: string
 
-  /** `<user id or "anonymous">:<METHOD> <route>`: keys never collide across users or routes */
+  /** `<user id, "service:<name>" or "anonymous">:<METHOD> <route>`: keys never collide */
   @Column({ type: 'varchar', length: 300 })
   scope: string
 

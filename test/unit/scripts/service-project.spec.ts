@@ -112,7 +112,9 @@ describe('create:service', () => {
     expect(text(project, '.env.example')).toMatch(/APP_PORT=4075[\s\S]*DB_NAME=call_center\n/)
 
     const own = git(project, 'ls-files', '--others', '--exclude-standard').split('\n')
-    const left = own.filter(file => /kuybi[-_ ]service/i.test(text(project, file)))
+    // The setting KUYBI_SERVICE_NAME keeps its name; its value is the project's
+    expect(text(project, '.env.example')).toMatch(/^KUYBI_SERVICE_NAME=(?!kuybi)/m)
+    const left = own.filter(file => /kuybi[-_ ]service(?!_NAME)/i.test(text(project, file)))
     // Comments of files that are copied as they are
     expect(left.filter(file => !/^(eslint.config.mjs|src\/core\/)/.test(file))).toEqual([])
     expect(own.filter(file => /^\.env$|^keys\//.test(file))).toEqual([])

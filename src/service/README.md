@@ -79,7 +79,7 @@ curl localhost:4060/api/v1/notes -H "Authorization: Bearer $TOKEN" \
 
 | Path                   | What                                                   |
 | ---------------------- | ------------------------------------------------------ |
-| `auth/permissions.ts`  | What each of Kuybi's roles may do here                 |
+| `auth/permissions.ts`  | What Kuybi's roles and other services may do here      |
 | `modules/`             | Your features                                          |
 | `app.module.ts`        | The API: add a feature's module to its list            |
 | `worker.module.ts`     | The worker: add a feature's jobs module to its list    |
@@ -99,6 +99,38 @@ after 10 minutes by default. Put `@RequireLiveSession()` on what cannot wait, su
 payment. Those routes answer 503 while Kuybi is down; the others keep working.
 
 Until the service has fetched Kuybi's keys once, it reports "not ready" and answers 503.
+
+## Calls from other services
+
+A job in another service has no person, so it calls with a token of its own. Three things let
+it in:
+
+1. Both services have an account in Kuybi (`/api/v1/service-accounts`, for super-admins). Set
+   `KUYBI_SERVICE_NAME` here to this service's name.
+2. The route says that it is for services, and what it needs:
+
+   ```ts
+   @Post('refunds')
+   @ServiceRoute({ action: Action.Create, subject: Subject.Refund })
+   create(@CallingService() caller: string, @Body() refund: CreateRefundDto) {}
+   ```
+
+3. `servicePermissions` in `auth/permissions.ts` allows it. A service that is not listed may
+   do nothing:
+
+   ```ts
+   export const servicePermissions: ServicePermissions<Subject> = {
+     orders: [{ action: Action.Create, subject: Subject.Refund }]
+   }
+   ```
+
+Such a route refuses people, and every other route refuses services. Do not put
+`JwtAuthGuard` on it too, or nobody gets in. It has no rate limit. `@GetUser()` is empty there;
+the request log names the caller as `callingService`. If the call is about a person, send
+their id in the body: the called service then trusts the caller for it.
+
+The caller gets its token from Kuybi's `POST /oauth/token`. It works at one service, for 10
+minutes ([ADR 0015](../../docs/adr/0015-service-sign-in.md)).
 
 ## Rules
 

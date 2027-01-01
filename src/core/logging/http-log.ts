@@ -61,6 +61,7 @@ export function httpLogProps(
     route: routeOf(req),
     userId: req.user?.id,
     sessionId: req.sessionId,
+    callingService: req.callingService,
     errorCode: error?.code,
     errorMessage: error?.message,
     request: error?.request,

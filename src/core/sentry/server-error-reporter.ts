@@ -19,6 +19,7 @@ export function serverErrorReporter(sentry: SentryService): ServerErrorReporter 
       status: String(status)
     }
     if (request.user?.id) tags.userId = request.user.id
+    if (request.callingService) tags.callingService = request.callingService
     sentry.captureException(exception, { path: pathOf(request.originalUrl ?? request.url) }, tags)
   }
 }

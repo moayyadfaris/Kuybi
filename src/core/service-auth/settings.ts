@@ -1,4 +1,5 @@
-import { IsOptional, IsString, Matches } from 'class-validator'
+import { SERVICE_NAME_MAX_LENGTH, SERVICE_NAME_PATTERN } from '@shared/utils/service-name'
+import { IsOptional, IsString, Matches, MaxLength, ValidateIf } from 'class-validator'
 
 import {
   BaseEnvironment,
@@ -14,13 +15,16 @@ export interface SignInSettings {
   url: string
   issuer: string
   audience: string
+  /** This service's name in Kuybi; empty: it accepts no calls from services */
+  serviceName: string
 }
 
 /** The `signIn` block of a service's configuration */
 export const signInSettings = (): SignInSettings => ({
   url: (process.env.KUYBI_URL ?? '').replace(/\/+$/, ''),
   issuer: process.env.JWT_ISSUER || 'kuybi',
-  audience: process.env.JWT_AUDIENCE || 'kuybi'
+  audience: process.env.JWT_AUDIENCE || 'kuybi',
+  serviceName: process.env.KUYBI_SERVICE_NAME ?? ''
 })
 
 /** The variables of an application that trusts Kuybi's sign-in; add your own by extending it */
@@ -41,6 +45,13 @@ export class ServiceEnvironment extends BaseEnvironment {
   @IsString()
   @IsOptional()
   JWT_AUDIENCE?: string
+
+  @ValidateIf((env: ServiceEnvironment) => !!env.KUYBI_SERVICE_NAME)
+  @MaxLength(SERVICE_NAME_MAX_LENGTH)
+  @Matches(SERVICE_NAME_PATTERN, {
+    message: "KUYBI_SERVICE_NAME must be this service's name in Kuybi, such as orders"
+  })
+  KUYBI_SERVICE_NAME?: string
 }
 
 /** Checks a service's environment; throws to refuse the start */

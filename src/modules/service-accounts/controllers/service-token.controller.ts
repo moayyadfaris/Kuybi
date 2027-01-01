@@ -1,10 +1,13 @@
 import { Controller, HttpCode, HttpStatus, Inject, Optional, Post, Req, Res } from '@nestjs/common'
 import {
+  ApiBadRequestResponse,
   ApiBody,
   ApiConsumes,
   ApiOkResponse,
   ApiOperation,
+  ApiServiceUnavailableResponse,
   ApiTags,
+  ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse
 } from '@nestjs/swagger'
 import { minutes, SkipThrottle, ThrottlerStorage } from '@nestjs/throttler'
@@ -27,6 +30,15 @@ import {
 const MAX_FAILURES = 10
 const MAX_FAILURES_OF_ADDRESS = 60
 const FAILURE_WINDOW_MS = minutes(1)
+
+const OAUTH_ERROR = {
+  type: 'object',
+  required: ['error', 'error_description'],
+  properties: {
+    error: { type: 'string', example: 'invalid_client' },
+    error_description: { type: 'string' }
+  }
+}
 
 /**
  * The client credentials grant of OAuth 2.0 (RFC 6749, section 4.4). Path, form body and
@@ -75,7 +87,13 @@ export class ServiceTokenController {
       }
     }
   })
-  @ApiUnauthorizedResponse({ description: 'Unknown or stopped service, or a wrong secret' })
+  @ApiBadRequestResponse({ description: 'Wrong grant_type or audience', schema: OAUTH_ERROR })
+  @ApiUnauthorizedResponse({
+    description: 'Unknown or stopped service, or a wrong secret',
+    schema: OAUTH_ERROR
+  })
+  @ApiTooManyRequestsResponse({ description: 'Too many wrong secrets', schema: OAUTH_ERROR })
+  @ApiServiceUnavailableResponse({ description: 'Shared sign-in is off', schema: OAUTH_ERROR })
   async issue(@Req() req: Request, @Res({ passthrough: true }) res: Response) {
     res.setHeader('Cache-Control', 'no-store')
     const body = (req.body ?? {}) as Record<string, unknown>

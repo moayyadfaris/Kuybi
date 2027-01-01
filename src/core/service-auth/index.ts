@@ -1,9 +1,11 @@
-/** Trusting Kuybi's sign-in from another application (docs/adr/0013) */
+/** Trusting Kuybi's sign-in from another application (docs/adr/0013, 0015) */
 export { KuybiKeys } from './kuybi-keys'
 export { KuybiKeysCheck } from './kuybi-keys.check'
 export { LiveSessionGuard, RequireLiveSession } from './live-session.guard'
 export type { RolePermissions } from './service-abilities'
 export { ServiceAbilities } from './service-abilities'
 export { ServiceAuthModule } from './service-auth.module'
+export type { ServicePermissions } from './service-route'
+export { CallingService, ServiceRoute } from './service-route'
 export type { ServiceUser } from './service-user'
 export { ServiceEnvironment, signInSettings, validateService } from './settings'

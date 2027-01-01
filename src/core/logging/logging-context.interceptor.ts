@@ -27,6 +27,7 @@ export class LoggingContextInterceptor implements NestInterceptor {
     const contextualLogger = baseLogger.child({
       requestId: request?.id,
       userId: request?.user?.id,
+      callingService: request?.callingService,
       path: request?.originalUrl ?? request?.url,
       method: request?.method,
       service: this.configService.get<string>('app.name', 'kuybi-nest'),

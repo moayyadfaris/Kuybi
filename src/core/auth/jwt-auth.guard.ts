@@ -27,11 +27,7 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     info: unknown,
     context: ExecutionContext
   ): TUser {
-    // The strategy's own rejections (revoked session, inactive user) carry their code
-    if (err) throw err
-    // The token could not be checked at all (a service without Kuybi's keys: 503)
-    if (info instanceof HttpException) throw info
-    if (!user) throw new UnauthorizedException(tokenFailure(info))
+    authenticated(err, user, info)
 
     const request = context.switchToHttp().getRequest<Request & { tokenScope?: string }>()
     if (request.tokenScope === PASSWORD_CHANGE_TOKEN_SCOPE) {
@@ -49,6 +45,16 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
 
     return user
   }
+}
+
+/** What passport found, or the reason why it found nobody */
+export function authenticated<T>(err: unknown, found: T, info: unknown): T {
+  // The strategy's own rejections (revoked session, inactive user) carry their code
+  if (err) throw err
+  // The token could not be checked at all (a service without Kuybi's keys: 503)
+  if (info instanceof HttpException) throw info
+  if (!found) throw new UnauthorizedException(tokenFailure(info))
+  return found
 }
 
 /**

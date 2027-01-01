@@ -64,6 +64,11 @@ describe('request log line', () => {
     expect(httpLogMessage(req, res)).toBe('GET /api/v1/stories/:id 404 NOT_FOUND')
   })
 
+  it('names the service that called', () => {
+    const req = request({ callingService: 'orders' } as never)
+    expect(httpLogProps(req, response(201), 1000)).toMatchObject({ callingService: 'orders' })
+  })
+
   it('never puts the query string in the message', () => {
     expect(httpLogMessage(request(), response(200))).toBe('GET /api/v1/stories/42 200')
   })
