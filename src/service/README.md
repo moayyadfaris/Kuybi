@@ -129,8 +129,33 @@ Such a route refuses people, and every other route refuses services. Do not put
 the request log names the caller as `callingService`. If the call is about a person, send
 their id in the body: the called service then trusts the caller for it.
 
-The caller gets its token from Kuybi's `POST /oauth/token`. It works at one service, for 10
-minutes ([ADR 0015](../../docs/adr/0015-service-sign-in.md)).
+## Calling other services
+
+Create a secret for this service in Kuybi, and set `KUYBI_SERVICE_NAME` and
+`KUYBI_SERVICE_SECRET`. Add `ServiceCallsModule` to the `imports` of the feature's module (the jobs
+module, if a job makes the call). Then use `ServiceCalls` like the normal `fetch`, with the other
+service's name in Kuybi first:
+
+```ts
+constructor(private readonly services: ServiceCalls) {}
+
+const response = await this.services.fetch('billing', `${billingUrl}/api/v1/refunds`, {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json', 'Idempotency-Key': refundId },
+  body: JSON.stringify(refund)
+})
+if (!response.ok) throw new Error(`Billing answered ${response.status}`)
+```
+
+It gets a token from Kuybi that works only at that service, for 10 minutes
+([ADR 0015](../../docs/adr/0015-service-sign-in.md)). The token is kept in memory and
+renewed in time. If Kuybi is down, calls go on for at least 4 minutes, and then fail with 503. A job
+that throws runs up to 3 times within seconds; set its `attempts` and `backoff` to outlast longer
+outages. An `Idempotency-Key` makes that safe, if the called route has
+`@Idempotent()`.
+
+A call waits 10 seconds for an answer, unless you pass a `signal`. It never follows a redirect.
+Outside development it needs `https`, or `KUYBI_ALLOW_HTTP=true` on a private network.
 
 ## Rules
 

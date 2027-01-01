@@ -21,6 +21,8 @@ are listed under **Before you upgrade**.
 - Kuybi Service: `@ServiceRoute()` marks a route for other services, and `servicePermissions` says what
   each of them may do there. All other routes keep refusing services. Set `KUYBI_SERVICE_NAME` to the
   service's name in Kuybi; without it, every call from a service is refused.
+- Kuybi Service: `ServiceCalls.fetch()` calls another service. It gets the token from Kuybi, keeps it in
+  memory and renews it in time. It needs the new setting `KUYBI_SERVICE_SECRET`.
 - The request log names the calling service as `callingService`.
 
 ## 0.2.0 - 2027-01-01

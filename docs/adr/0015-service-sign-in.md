@@ -25,6 +25,9 @@ it has no token, and the called service cannot tell who is calling. The
   people. `servicePermissions` lists what each caller may do; one that is not listed may do nothing.
   The caller is not put in `request.user`, which always means a person.
 - These routes have no rate limit by address, because all calls of a service come from one.
+- The calling service keeps the token in memory and renews it after half its life. Without Kuybi its
+  calls go on for at least 4 minutes. It asks Kuybi at most every 5 seconds after a failure, follows no
+  redirect, and refuses plain http outside development unless `KUYBI_ALLOW_HTTP` is set.
 - Kuybi's own API refuses these tokens, because they have no session.
 - Managing accounts needs the permission `manage ServiceAccount`. By default only super-admins have
   it, and the `admin` role is left out on purpose.
@@ -45,4 +48,5 @@ it has no token, and the called service cannot tell who is calling. The
 `test/integration/service-accounts/service-accounts.integration.spec.ts` covers who may manage
 accounts, the life of a secret, the token's contents, that Kuybi refuses it, and what is recorded.
 `test/unit/core/service-auth/service-auth.spec.ts` covers the called service: every kind of wrong
-token, permissions, and a service without a name. The calling side gets its tests with its code.
+token, permissions, and a service without a name. `service-calls.spec.ts` beside it covers
+the calling service: one token for many calls, renewal, and Kuybi being down.
