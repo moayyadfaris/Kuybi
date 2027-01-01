@@ -4,7 +4,15 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
-## Unreleased
+## 0.4.0 - 2027-01-01
+
+Sign-in can wait until a person has confirmed their email. There is also an
+[example shop](https://github.com/moayyadfaris/kuybi-example-shop) now: three applications that work
+together, with tests that stop and kill parts of it.
+
+**Before you upgrade**
+
+- Nothing to do: there are no migrations, and the new setting is off.
 
 **Added**
 
