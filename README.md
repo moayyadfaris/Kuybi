@@ -205,14 +205,14 @@ Rules that nobody checks fade. These run on every push to `main` and every pull 
 | Dependencies are safe to ship | `npm audit` fails on known high-severity problems                                              |
 
 The reasons behind the larger choices, and what each one costs, are in
-[14 decision records](./docs/adr/README.md).
+[15 decision records](./docs/adr/README.md).
 
 ## Find your way in the code
 
 ```
 src/
 ├── modules/          features: auth, users, acl, stories, post-types, attachments,
-│                     categories, tags, countries, audit, web
+│                     categories, tags, countries, audit, service-accounts, web
 ├── core/             framework: authorization, cache, events, queues, outbox, logging, …
 ├── infrastructure/   external services (email)
 ├── shared/           plain utilities, no framework state

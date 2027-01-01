@@ -100,6 +100,34 @@ POST /api/v1/auth/reset-password        { token, newPassword }
 
 ---
 
+### Tokens for services
+
+Another service, not a person, gets a token for calling one other service. This is the client
+credentials grant of OAuth 2.0: a form, no `/api` prefix, and no envelope. Needs shared sign-in
+([ADR 0015](adr/0015-service-sign-in.md)).
+
+```http
+POST /oauth/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=client_credentials&client_id=orders&client_secret=...&audience=billing
+```
+
+```json
+{ "access_token": "...", "token_type": "Bearer", "expires_in": 600 }
+```
+
+Accounts need `manage:ServiceAccount`, which only super-admins have by default:
+
+```
+GET    /api/v1/service-accounts
+POST   /api/v1/service-accounts                    # { name, description? }; shows the secret once
+PATCH  /api/v1/service-accounts/:name              # { isActive?, description? }; false stops it
+DELETE /api/v1/service-accounts/:name              # the name can never be used again
+POST   /api/v1/service-accounts/:name/secrets      # a second secret, shown once
+DELETE /api/v1/service-accounts/:name/secrets/:id
+```
+
 ## 👥 Session Management
 
 ### List Sessions

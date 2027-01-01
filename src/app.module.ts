@@ -12,6 +12,7 @@ import { AuthModule } from '@modules/auth'
 import { CategoriesModule } from '@modules/categories'
 import { CountriesModule } from '@modules/countries'
 import { PostTypesModule } from '@modules/post-types'
+import { ServiceAccountsModule } from '@modules/service-accounts'
 import { StoriesModule } from '@modules/stories'
 import { TagsModule } from '@modules/tags'
 import { UsersModule } from '@modules/users'
@@ -40,6 +41,7 @@ import { FEATURE_QUEUES } from './queues'
     AclModule,
     AuditModule,
     PostTypesModule,
+    ServiceAccountsModule,
     WebModule
   ]),
   providers: [

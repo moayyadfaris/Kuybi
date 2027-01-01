@@ -16,7 +16,7 @@ import { Subject } from '../types/subjects.enum'
  *
  * Default Roles:
  * - super-admin: Full system access (manage all)
- * - admin: Manage most resources, cannot manage roles/permissions
+ * - admin: Manage most resources, cannot manage roles, permissions or service accounts
  * - moderator: Moderate content, read users
  * - user: CRUD own resources only
  * - guest: Read public resources only
@@ -221,6 +221,13 @@ export class AclSeeder {
       { action: Action.Delete, subject: Subject.Content, reason: 'Delete content' },
       { action: Action.Publish, subject: Subject.Content, reason: 'Publish and schedule content' },
 
+      // Service accounts: a service acts without a person, so only super-admins at first
+      {
+        action: Action.Manage,
+        subject: Subject.ServiceAccount,
+        reason: 'Manage the accounts of other services'
+      },
+
       // Country permissions
       { action: Action.Read, subject: Subject.Country, reason: 'Read countries' },
       { action: Action.Update, subject: Subject.Country, reason: 'Update countries' },
@@ -345,12 +352,13 @@ export class AclSeeder {
     const manageAll = findPerm(Action.Manage, Subject.All)!
     await this.assignPermission(superAdmin, manageAll)
 
-    // Admin - broad permissions except role/permission management
+    // Admin - broad permissions except roles, permissions and service accounts
     const admin = roleMap.get('admin')!
     const adminPerms = permissions.filter(
       p =>
         p.subject !== Subject.Role &&
         p.subject !== Subject.Permission &&
+        p.subject !== Subject.ServiceAccount &&
         p.subject !== Subject.All &&
         !p.conditions?.userId // No user-specific conditions
     )

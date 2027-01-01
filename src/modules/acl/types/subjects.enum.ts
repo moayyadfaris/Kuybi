@@ -49,5 +49,8 @@ export enum Subject {
   FieldDefinition = 'FieldDefinition',
 
   /** Content management (Dynamic Content) */
-  Content = 'Content'
+  Content = 'Content',
+
+  /** Accounts of other services (service-to-service sign-in) */
+  ServiceAccount = 'ServiceAccount'
 }

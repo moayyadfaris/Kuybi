@@ -138,6 +138,9 @@ describe('ServiceAuthModule', () => {
       'another audience': sign(claims, { audience: 'other' }),
       expired: sign(claims, { expiresIn: -1 }),
       'without a session': sign({ ...claims, sid: undefined }),
+      // What POST /oauth/token gives another service, and the same with one check passed
+      'of a service': sign({}, { subject: 'service:orders', audience: 'kuybi:billing' }),
+      'of a service, with the audience of people': sign({}, { subject: 'service:orders' }),
       'for a password change': sign({ ...claims, tempPasswordChange: true }),
       garbage: 'not-a-token'
     }

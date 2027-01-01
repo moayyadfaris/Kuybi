@@ -17,6 +17,7 @@ import {
   PostContentTag,
   PostType
 } from '@modules/post-types/entities'
+import { ServiceAccount, ServiceSecret } from '@modules/service-accounts/entities'
 import { Story, StoryVersion } from '@modules/stories/entities'
 import { Tag } from '@modules/tags/entities'
 import { EmailVerification, User } from '@modules/users/entities'
@@ -46,5 +47,7 @@ export const ENTITIES = [
   PostContent,
   PostContentAttachment,
   PostContentTag,
-  PostContentCategory
+  PostContentCategory,
+  ServiceAccount,
+  ServiceSecret
 ]

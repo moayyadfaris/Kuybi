@@ -20,6 +20,7 @@ one rather than editing it.
 | [0012](0012-problem-details-and-request-logs.md)      | Errors are RFC 9457 problem details; one log line per request                      | Accepted                |
 | [0013](0013-shared-sign-in.md)                        | Other services check access tokens with a published key                            | Accepted                |
 | [0014](0014-two-editions.md)                          | Two editions on one base, in one repository                                        | Accepted                |
+| [0015](0015-service-sign-in.md)                       | Services get short tokens from Kuybi for one other service                         | Accepted                |
 
 ## Writing a new record
 

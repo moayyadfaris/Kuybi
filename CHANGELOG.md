@@ -4,6 +4,22 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
+## Unreleased
+
+**Before you upgrade**
+
+- Run the migrations: they add two tables, `service_accounts` and `service_secrets`.
+- Run `npm run db:seed:acl` if you want to give the new permission, to manage `ServiceAccount`, to a role.
+  Super admins need nothing.
+
+**Added**
+
+- Accounts for other services, at `/api/v1/service-accounts`. Each has up to two secrets, so that one
+  can be replaced without downtime.
+- `POST /oauth/token`: a service exchanges its secret for a token that names it and works at one other
+  service for 10 minutes. It needs shared sign-in. Checking these tokens in Kuybi Service comes next;
+  until then services refuse them.
+
 ## 0.2.0 - 2027-01-01
 
 From a fresh clone to a running API and worker with three commands: `npm ci`, `npm run setup` and

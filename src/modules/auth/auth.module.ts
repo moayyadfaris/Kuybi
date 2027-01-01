@@ -87,7 +87,13 @@ import {
     PasswordResetRepository,
     PasswordHistoryRepository
   ],
-  // For AuthJobsModule's processors; nothing outside auth uses auth's providers
-  exports: [SessionsService, AccountLockoutService, PasswordResetService, SessionRepository]
+  // For AuthJobsModule's processors, and TokenKeyring for the tokens of services
+  exports: [
+    SessionsService,
+    AccountLockoutService,
+    PasswordResetService,
+    SessionRepository,
+    TokenKeyring
+  ]
 })
 export class AuthModule {}
