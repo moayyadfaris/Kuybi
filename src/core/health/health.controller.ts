@@ -15,6 +15,7 @@ import {
   MemoryHealthIndicator,
   TypeOrmHealthIndicator
 } from '@nestjs/terminus'
+import { SkipThrottle } from '@nestjs/throttler'
 import { Queue } from 'bullmq'
 
 import { CacheService } from '../cache/services/cache.service'
@@ -30,6 +31,9 @@ import { DEPENDENCY_CHECKS, DependencyCheck } from './dependency-check'
  *   answer (take it out of rotation otherwise)
  * - /health: everything, for monitoring: also the queue Redis, memory, disk and the
  *   dependencies the application added
+ *
+ * The first two have no rate limit. A load balancer asks every few seconds from one address,
+ * and would read 429 as unhealthy and take out every instance at once.
  */
 @ApiTags('health')
 @Controller('health')
@@ -69,6 +73,7 @@ export class HealthController {
   }
 
   @Get('ready')
+  @SkipThrottle()
   @ApiOperation({ summary: 'Check readiness (database and cache)' })
   @ApiOkResponse({ description: 'Ready: the database and the cache answer' })
   @ApiServiceUnavailableResponse({ description: 'Not ready' })
@@ -104,6 +109,7 @@ export class HealthController {
   }
 
   @Get('live')
+  @SkipThrottle()
   @ApiOperation({ summary: 'Check liveness' })
   @ApiOkResponse({ description: 'Liveness check' })
   live() {

@@ -4,6 +4,15 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
+## Unreleased
+
+**Fixed**
+
+- `/api/health/ready` and `/api/health/live` no longer count against the rate limit. A proxy that
+  checked more often than `THROTTLE_LIMIT` allows got `429`, and could take every instance out. Until you
+  update, keep the limit well above the number of checks per minute. Projects made with `create:service`
+  get the fix with `npm run update:service`.
+
 ## 0.3.0 - 2027-01-01
 
 Services can call each other. Until now, sign-in covered people only, so a scheduled job had no safe way
