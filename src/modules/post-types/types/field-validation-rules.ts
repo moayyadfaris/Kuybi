@@ -24,12 +24,17 @@ export interface FieldValidationRules {
   [rule: string]: unknown
 }
 
+/** What a taxonomy field can point to. Categories have UUIDs, tags have numbers. */
+export const TAXONOMIES = ['categories', 'tags'] as const
+
 /** Type-specific settings of a field definition (stored as jsonb) */
 export interface FieldOptions {
   /** select / radio / checkbox fields */
   choices?: unknown[]
   allowOther?: boolean
   multiple?: boolean
+  /** taxonomy fields: one of TAXONOMIES; categories when left out */
+  taxonomy?: string
   /** date / text formatting */
   format?: string
   /** file / image / gallery fields */

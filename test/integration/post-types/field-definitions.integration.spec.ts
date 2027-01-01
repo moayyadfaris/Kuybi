@@ -300,12 +300,81 @@ describe('Field Definitions Integration Tests', () => {
             name: `field_${fieldType}`,
             label: `Field ${fieldType}`,
             fieldType,
-            isRequired: false
+            isRequired: false,
+            ...(['radio', 'select', 'multiselect'].includes(fieldType) && {
+              fieldOptions: { choices: ['a', 'b'] }
+            })
           })
           .expect(201)
 
         expect(response.body.data.fieldType).toBe(fieldType)
       }
+    })
+
+    const createField = (body: object) =>
+      request(app.getHttpServer())
+        .post(`/api/v1/post-types/${postTypeId}/fields`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ name: 'extra', label: 'Extra', ...body })
+
+    it.each(['radio', 'select', 'multiselect'])('refuses a %s without choices', async fieldType => {
+      for (const options of [{}, { fieldOptions: {} }, { fieldOptions: { choices: [] } }]) {
+        const response = await createField({ fieldType, ...options }).expect(400)
+        expect(response.body.detail).toContain('choices')
+      }
+    })
+
+    it('refuses a taxonomy that does not exist, also in an update', async () => {
+      const refused = await createField({
+        fieldType: 'taxonomy',
+        fieldOptions: { taxonomy: 'colours' }
+      }).expect(400)
+      expect(refused.body.detail).toContain('categories')
+
+      const { body } = await createField({
+        fieldType: 'taxonomy',
+        fieldOptions: { taxonomy: 'tags', multiple: true }
+      }).expect(201)
+      await request(app.getHttpServer())
+        .patch(`/api/v1/post-types/${postTypeId}/fields/${body.data.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ fieldOptions: { taxonomy: 'tag' } })
+        .expect(400)
+    })
+
+    it('still lets other settings of an older field with an unknown taxonomy change', async () => {
+      const { body } = await createField({ fieldType: 'taxonomy' }).expect(201)
+      await dataSource.query(
+        `UPDATE field_definitions SET "fieldOptions" = '{"taxonomy":"colours"}' WHERE id = $1`,
+        [body.data.id]
+      )
+      await cacheStub.reset()
+      await request(app.getHttpServer())
+        .patch(`/api/v1/post-types/${postTypeId}/fields/${body.data.id}`)
+        .set('Authorization', `Bearer ${adminToken}`)
+        .send({ label: 'Colours' })
+        .expect(200)
+    })
+
+    it('stores tags in an entry and gives them back', async () => {
+      await createField({
+        name: 'topics',
+        fieldType: 'taxonomy',
+        fieldOptions: { taxonomy: 'tags', multiple: true }
+      }).expect(201)
+      const [{ slug }] = await dataSource.query('SELECT slug FROM post_types WHERE id = $1', [
+        postTypeId
+      ])
+      const save = (topics: unknown) =>
+        request(app.getHttpServer())
+          .post(`/api/v1/content/${slug}`)
+          .set('Authorization', `Bearer ${adminToken}`)
+          .send({ title: 'Tagged', field_data: { topics } })
+
+      const saved = await save([3, 8]).expect(201)
+      expect(saved.body.data.field_data.topics).toEqual([3, 8])
+      const refused = await save(['not-a-tag']).expect(400)
+      expect(refused.body.errors[0].code).toBe('INVALID_TAG_ID')
     })
   })
 

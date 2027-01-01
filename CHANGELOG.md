@@ -4,6 +4,23 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
+## Unreleased
+
+**Before you upgrade**
+
+- A `radio`, `select` or `multiselect` field can no longer be created without `fieldOptions.choices`. If a
+  script creates such fields and adds the choices later, send them at once. Fields you already have do not
+  change.
+
+**Added**
+
+- A `taxonomy` field can hold tags: set `fieldOptions.taxonomy` to `tags` and send their numeric ids. Without
+  it the field holds categories, as before. In new or changed options, other values are refused.
+
+**Fixed**
+
+- A choice field without choices was accepted when `fieldOptions` was left out, and then no value was valid.
+
 ## 0.4.0 - 2027-01-01
 
 Sign-in can wait until a person has confirmed their email. There is also an

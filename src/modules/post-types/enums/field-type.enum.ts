@@ -187,7 +187,7 @@ export enum FieldType {
 
   /**
    * Relation to taxonomy (categories/tags)
-   * Validation: taxonomy, multiple, createNew
+   * Validation: taxonomy ('categories', the default, or 'tags'), multiple
    * Example: Product categories, article tags
    */
   TAXONOMY = 'taxonomy',

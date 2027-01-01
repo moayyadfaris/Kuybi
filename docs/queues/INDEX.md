@@ -17,7 +17,7 @@ This directory contains all documentation for the Bull Queue implementation in t
 
 1. Read the [Architecture Document](../archive/2025/architecture/BULL_QUEUE_ARCHITECTURE.md)
 2. Review [Phase 1 Complete](./PHASE_1_COMPLETE.md)
-3. Start the [Bull Board Dashboard](../../src/queues/README.md#start-the-dashboard)
+3. Start the [Bull Board Dashboard](../../src/core/queues/README.md#operating)
 
 ## Implementation Phases
 
@@ -38,7 +38,7 @@ This directory contains all documentation for the Bull Queue implementation in t
 **Documentation:**
 
 - [Phase 1 Summary](./PHASE_1_COMPLETE.md)
-- [Queue README](../../src/queues/README.md)
+- [Queue README](../../src/core/queues/README.md)
 
 ---
 
@@ -58,7 +58,7 @@ This directory contains all documentation for the Bull Queue implementation in t
 - Remove `@Cron` from SessionCleanupService
 - End-to-end testing
 
-**Documentation:** [Queue README](../../src/queues/README.md)
+**Documentation:** [Queue README](../../src/core/queues/README.md)
 
 ---
 
@@ -202,22 +202,15 @@ WORKER_TYPE=                 # session-cleanup | log-maintenance | etc.
 
 ### Queue Configuration
 
-See [queue.config.ts](../../src/queues/config/queue.config.ts) for:
+See [queue.config.ts](../../src/core/queues/config/queue.config.ts) for the defaults of every queue:
 
-- Rate limits per queue
-- Retry strategies
-- Job priorities
-- Timeout settings
-- Retention policies
+- How often a failed job is tried again, and the pauses between
+- How long completed and failed jobs are kept
 
 ### Worker Configuration
 
-See [worker.config.ts](../../src/queues/config/worker.config.ts) for:
-
-- Concurrency settings
-- Health check intervals
-- Shutdown timeouts
-- Failed job handling
+Concurrency and rate limits are set on each processor. See
+[Writing a processor](../../src/core/queues/README.md#writing-a-processor).
 
 ## Architecture Summary
 

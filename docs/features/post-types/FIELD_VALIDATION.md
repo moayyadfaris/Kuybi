@@ -75,15 +75,15 @@ async validateContent(fieldDefinitions: FieldDefinition[], fieldData: Record<str
 ```typescript
 async createContent(data: any) {
   const fieldDefinitions = await this.getFieldDefinitions()
-  
+
   const result = await this.fieldValidationService.validateFieldData(
     fieldDefinitions,
     data.fieldData
   )
-  
+
   // Throws BadRequestException if validation fails
   this.fieldValidationService.throwIfInvalid(result)
-  
+
   // Continue with content creation
 }
 ```
@@ -106,6 +106,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Text Fields (7 types)
 
 #### TEXT
+
 **Validations**: minLength, maxLength, pattern
 
 ```typescript
@@ -125,6 +126,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### TEXTAREA
+
 **Validations**: minLength, maxLength
 
 ```typescript
@@ -139,6 +141,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### WYSIWYG
+
 **Validations**: minLength, maxLength (on plain text)
 
 ```typescript
@@ -155,6 +158,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### EMAIL
+
 **Validations**: RFC 5322 email format
 
 ```typescript
@@ -169,6 +173,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### URL
+
 **Validations**: Valid URL format, protocol
 
 ```typescript
@@ -185,6 +190,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### TEL
+
 **Validations**: Phone number format, custom pattern
 
 ```typescript
@@ -200,6 +206,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### CODE
+
 **Validations**: maxLength
 
 ```typescript
@@ -218,6 +225,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Number Fields (2 types)
 
 #### NUMBER
+
 **Validations**: min, max, integer, step
 
 ```typescript
@@ -237,6 +245,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### CURRENCY
+
 **Validations**: min, max, decimals
 
 ```typescript
@@ -257,6 +266,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Date/Time Fields (3 types)
 
 #### DATE
+
 **Validations**: minDate, maxDate
 
 ```typescript
@@ -274,6 +284,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### DATETIME
+
 **Validations**: minDate, maxDate (includes time)
 
 ```typescript
@@ -290,6 +301,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### TIME
+
 **Validations**: Format (HH:MM or HH:MM:SS)
 
 ```typescript
@@ -306,6 +318,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Selection Fields (5 types)
 
 #### CHECKBOX
+
 **Validations**: Boolean type
 
 ```typescript
@@ -321,6 +334,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### RADIO
+
 **Validations**: Must be one of choices
 
 ```typescript
@@ -337,6 +351,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### SELECT
+
 **Validations**: Must be one of choices, allowOther
 
 ```typescript
@@ -354,6 +369,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### MULTISELECT
+
 **Validations**: Array type, choices, min/max selections
 
 ```typescript
@@ -375,6 +391,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### TOGGLE
+
 **Validations**: Boolean type
 
 ```typescript
@@ -390,6 +407,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Media Fields (4 types)
 
 #### FILE
+
 **Validations**: File URL or metadata, allowedTypes, maxSize
 
 ```typescript
@@ -402,14 +420,15 @@ this.fieldValidationService.throwIfInvalid(validationResult)
   }
 }
 
-// Valid: 
+// Valid:
 // - "https://s3.amazonaws.com/bucket/file.pdf"
 // - { url: "...", mimeType: "application/pdf", size: 5000000 }
-// Invalid: 
+// Invalid:
 // - { url: "...", mimeType: "image/jpeg", size: 5000000 } (wrong type)
 ```
 
 #### IMAGE
+
 **Validations**: File validations + dimensions
 
 ```typescript
@@ -431,6 +450,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### GALLERY
+
 **Validations**: Array of images, min/max count
 
 ```typescript
@@ -451,6 +471,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### VIDEO
+
 **Validations**: File validations
 
 ```typescript
@@ -467,6 +488,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Relationship Fields (3 types)
 
 #### RELATION
+
 **Validations**: UUID format, multiple
 
 ```typescript
@@ -479,13 +501,14 @@ this.fieldValidationService.throwIfInvalid(validationResult)
   }
 }
 
-// Valid: 
+// Valid:
 // - "123e4567-e89b-12d3-a456-426614174000" (single)
 // - ["uuid1", "uuid2", "uuid3"] (multiple)
 // Invalid: "not-a-uuid", ["uuid1", "invalid"]
 ```
 
 #### USER
+
 **Validations**: UUID format (same as RELATION)
 
 ```typescript
@@ -500,7 +523,9 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### TAXONOMY
-**Validations**: UUID format (same as RELATION)
+
+**Validations**: the ids of categories (UUIDs, the default) or of tags (numbers, with
+`taxonomy: 'tags'`), and multiple. Other values of `taxonomy` are refused.
 
 ```typescript
 {
@@ -516,6 +541,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ### Advanced Fields (4 types)
 
 #### COLOR
+
 **Validations**: Hex, RGB, or RGBA format
 
 ```typescript
@@ -534,6 +560,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### JSON
+
 **Validations**: Object or array type, maxDepth
 
 ```typescript
@@ -546,12 +573,13 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 }
 
 // Valid: { key: "value" }, [1, 2, 3]
-// Invalid: 
+// Invalid:
 // - "string" (not object/array)
 // - { a: { b: { c: { d: "too deep" } } } } (exceeds maxDepth)
 ```
 
 #### REPEATER
+
 **Validations**: Array of objects, min/max items
 
 ```typescript
@@ -575,6 +603,7 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 ```
 
 #### GROUP
+
 **Validations**: Object type
 
 ```typescript
@@ -596,45 +625,45 @@ this.fieldValidationService.throwIfInvalid(validationResult)
 
 ## Error Codes
 
-| Error Code | Description | Example |
-|------------|-------------|---------|
-| `REQUIRED_FIELD_MISSING` | Required field not provided | Field 'email' is required |
-| `UNKNOWN_FIELD` | Field not defined in post type | Field 'xyz' is not defined |
-| `INVALID_TYPE` | Wrong data type | Field 'age' must be a number |
-| `MIN_LENGTH` | String too short | Field 'name' must be at least 3 characters |
-| `MAX_LENGTH` | String too long | Field 'name' must be at most 100 characters |
-| `PATTERN_MISMATCH` | Doesn't match regex | Field 'code' does not match pattern |
-| `INVALID_EMAIL` | Invalid email format | Field 'email' must be a valid email |
-| `INVALID_URL` | Invalid URL format | Field 'website' must be a valid URL |
-| `INVALID_PHONE` | Invalid phone format | Field 'phone' must be a valid phone number |
-| `MIN_VALUE` | Number below minimum | Field 'age' must be at least 18 |
-| `MAX_VALUE` | Number above maximum | Field 'age' must be at most 100 |
-| `NOT_INTEGER` | Decimal when integer required | Field 'quantity' must be an integer |
-| `INVALID_STEP` | Not a multiple of step | Field 'quantity' must be multiple of 5 |
-| `INVALID_DECIMALS` | Too many decimal places | Field 'price' must have at most 2 decimals |
-| `INVALID_DATE` | Invalid date format | Field 'dob' must be a valid date |
-| `MIN_DATE` | Date before minimum | Field 'event_date' must be after 2025-01-01 |
-| `MAX_DATE` | Date after maximum | Field 'event_date' must be before 2025-12-31 |
-| `INVALID_TIME` | Invalid time format | Field 'time' must be HH:MM format |
-| `INVALID_CHOICE` | Not in allowed choices | Field 'size' must be one of: S, M, L |
-| `NO_CHOICES` | Field has no choices defined | Field 'size' has no choices |
-| `MIN_SELECTIONS` | Too few selections | Field 'tags' must have at least 2 selections |
-| `MAX_SELECTIONS` | Too many selections | Field 'tags' must have at most 5 selections |
-| `MISSING_FILE_URL` | File metadata missing URL | File must include URL |
-| `INVALID_FILE_TYPE` | File type not allowed | Only PDF and DOCX files allowed |
-| `FILE_TOO_LARGE` | File exceeds size limit | File must be less than 5MB |
-| `IMAGE_TOO_SMALL` | Image below min dimensions | Image must be at least 800x600 |
-| `IMAGE_TOO_LARGE` | Image above max dimensions | Image must be at most 4000x3000 |
-| `MIN_IMAGES` | Gallery below min count | Gallery must have at least 3 images |
-| `MAX_IMAGES` | Gallery above max count | Gallery must have at most 10 images |
-| `INVALID_UUID` | Invalid UUID format | Field 'related_id' must be valid UUID |
-| `INVALID_COLOR` | Invalid color format | Field 'color' must be hex format |
-| `MAX_DEPTH_EXCEEDED` | JSON nesting too deep | JSON depth must be at most 3 |
-| `MIN_ITEMS` | Repeater below min items | Repeater must have at least 1 item |
-| `MAX_ITEMS` | Repeater above max items | Repeater must have at most 20 items |
-| `INVALID_ITEM` | Repeater item wrong type | Repeater items must be objects |
-| `VALIDATION_ERROR` | Generic validation error | Validation failed: ... |
-| `UNSUPPORTED_FIELD_TYPE` | Field type not implemented | Field type 'xyz' not supported |
+| Error Code               | Description                    | Example                                      |
+| ------------------------ | ------------------------------ | -------------------------------------------- |
+| `REQUIRED_FIELD_MISSING` | Required field not provided    | Field 'email' is required                    |
+| `UNKNOWN_FIELD`          | Field not defined in post type | Field 'xyz' is not defined                   |
+| `INVALID_TYPE`           | Wrong data type                | Field 'age' must be a number                 |
+| `MIN_LENGTH`             | String too short               | Field 'name' must be at least 3 characters   |
+| `MAX_LENGTH`             | String too long                | Field 'name' must be at most 100 characters  |
+| `PATTERN_MISMATCH`       | Doesn't match regex            | Field 'code' does not match pattern          |
+| `INVALID_EMAIL`          | Invalid email format           | Field 'email' must be a valid email          |
+| `INVALID_URL`            | Invalid URL format             | Field 'website' must be a valid URL          |
+| `INVALID_PHONE`          | Invalid phone format           | Field 'phone' must be a valid phone number   |
+| `MIN_VALUE`              | Number below minimum           | Field 'age' must be at least 18              |
+| `MAX_VALUE`              | Number above maximum           | Field 'age' must be at most 100              |
+| `NOT_INTEGER`            | Decimal when integer required  | Field 'quantity' must be an integer          |
+| `INVALID_STEP`           | Not a multiple of step         | Field 'quantity' must be multiple of 5       |
+| `INVALID_DECIMALS`       | Too many decimal places        | Field 'price' must have at most 2 decimals   |
+| `INVALID_DATE`           | Invalid date format            | Field 'dob' must be a valid date             |
+| `MIN_DATE`               | Date before minimum            | Field 'event_date' must be after 2025-01-01  |
+| `MAX_DATE`               | Date after maximum             | Field 'event_date' must be before 2025-12-31 |
+| `INVALID_TIME`           | Invalid time format            | Field 'time' must be HH:MM format            |
+| `INVALID_CHOICE`         | Not in allowed choices         | Field 'size' must be one of: S, M, L         |
+| `NO_CHOICES`             | Field has no choices defined   | Field 'size' has no choices                  |
+| `MIN_SELECTIONS`         | Too few selections             | Field 'tags' must have at least 2 selections |
+| `MAX_SELECTIONS`         | Too many selections            | Field 'tags' must have at most 5 selections  |
+| `MISSING_FILE_URL`       | File metadata missing URL      | File must include URL                        |
+| `INVALID_FILE_TYPE`      | File type not allowed          | Only PDF and DOCX files allowed              |
+| `FILE_TOO_LARGE`         | File exceeds size limit        | File must be less than 5MB                   |
+| `IMAGE_TOO_SMALL`        | Image below min dimensions     | Image must be at least 800x600               |
+| `IMAGE_TOO_LARGE`        | Image above max dimensions     | Image must be at most 4000x3000              |
+| `MIN_IMAGES`             | Gallery below min count        | Gallery must have at least 3 images          |
+| `MAX_IMAGES`             | Gallery above max count        | Gallery must have at most 10 images          |
+| `INVALID_UUID`           | Invalid UUID format            | Field 'related_id' must be valid UUID        |
+| `INVALID_COLOR`          | Invalid color format           | Field 'color' must be hex format             |
+| `MAX_DEPTH_EXCEEDED`     | JSON nesting too deep          | JSON depth must be at most 3                 |
+| `MIN_ITEMS`              | Repeater below min items       | Repeater must have at least 1 item           |
+| `MAX_ITEMS`              | Repeater above max items       | Repeater must have at most 20 items          |
+| `INVALID_ITEM`           | Repeater item wrong type       | Repeater items must be objects               |
+| `VALIDATION_ERROR`       | Generic validation error       | Validation failed: ...                       |
+| `UNSUPPORTED_FIELD_TYPE` | Field type not implemented     | Field type 'xyz' not supported               |
 
 ## Integration with ContentService
 
@@ -671,13 +700,13 @@ async update(id: string, data: any, updatedBy: string) {
     const fieldDefinitions = await this.fieldDefinitionsService.findByPostType(
       content.postTypeId
     )
-    
+
     // Merge with existing data for full validation
     const mergedFieldData = {
       ...content.fieldData,
       ...data.fieldData
     }
-    
+
     const validationResult = await this.fieldValidationService.validateFieldData(
       fieldDefinitions,
       mergedFieldData
@@ -716,7 +745,7 @@ describe('FieldValidationService', () => {
     ]
 
     const result = await service.validateFieldData(fieldDefs, { username: 'ab' })
-    
+
     expect(result.isValid).toBe(false)
     expect(result.errors[0].errorCode).toBe('MIN_LENGTH')
   })

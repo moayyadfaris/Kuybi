@@ -72,6 +72,21 @@ export function validateTaxonomy(
   fieldDef: FieldDefinition,
   value: unknown
 ): FieldValidationError[] {
-  // Same as relation - validates UUIDs
-  return validateRelation(fieldDef, value)
+  const { taxonomy, multiple } = fieldDef.fieldOptions || {}
+  // Categories have UUIDs, like other relations
+  if (taxonomy !== 'tags') return validateRelation(fieldDef, value)
+
+  const error = (errorCode: string, message: string, wrong: unknown): FieldValidationError => ({
+    fieldName: fieldDef.name,
+    fieldType: fieldDef.fieldType,
+    errorCode,
+    message: `Field '${fieldDef.label}' ${message}`,
+    value: wrong
+  })
+  if (multiple && !Array.isArray(value)) {
+    return [error('INVALID_TYPE', 'must be an array of tag ids', value)]
+  }
+  return (multiple ? (value as unknown[]) : [value])
+    .filter(id => !Number.isSafeInteger(id) || (id as number) < 1)
+    .map(id => error('INVALID_TAG_ID', 'must hold the numeric id of a tag', id))
 }

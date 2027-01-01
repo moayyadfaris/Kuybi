@@ -284,5 +284,5 @@ grep "VersionCleanup" logs/app.log
 ## Related Documentation
 
 - [Queue Architecture](../archive/2025/architecture/BULL_QUEUE_ARCHITECTURE.md)
-- [Version Control System](../features/stories/VERSION_CONTROL.md)
+- [Version Control System](../features/story-versions/)
 - [Worker Configuration](../deployment/PM2_GUIDE.md)

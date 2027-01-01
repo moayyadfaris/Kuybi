@@ -55,9 +55,9 @@ Small once decided. Background and recommendations are in [next steps](docs/plan
 
 ## Small fixes, any time
 
-- [ ] `taxonomy` fields cannot hold tags.
-- [ ] A choice field can be created without choices.
-- [ ] `docs/queues/INDEX.md` links to a file that moved to `src/core/queues`.
+- [x] `taxonomy` fields can hold tags.
+- [x] A choice field cannot be created without choices.
+- [x] The links in `docs/queues` work again.
 - [ ] Answer GitHub issues 1 and 3.
 
 ## Performance, when there is a question to answer

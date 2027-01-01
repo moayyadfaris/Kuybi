@@ -296,5 +296,43 @@ describe('FieldValidationService validators', () => {
       const codes = await codesFor(type, 'user-1')
       expect(codes.length).toBe(1)
     })
+
+    describe('taxonomy with tags, whose ids are numbers', () => {
+      const one = { taxonomy: 'tags' }
+      const many = { taxonomy: 'tags', multiple: true }
+
+      it('accepts tag ids', async () => {
+        expect(await codesFor(FieldType.TAXONOMY, 7, {}, one)).toEqual([])
+        expect(await codesFor(FieldType.TAXONOMY, [7, 12], {}, many)).toEqual([])
+        expect(await codesFor(FieldType.TAXONOMY, [], {}, many)).toEqual([])
+      })
+
+      it.each([0, -1, 1.5, '7', uuid, null, [7]])('rejects %j as one tag', async value => {
+        const required = {
+          name: 'f',
+          label: 'F',
+          fieldType: FieldType.TAXONOMY,
+          isRequired: true,
+          validationRules: {},
+          fieldOptions: one
+        } as unknown as FieldDefinition
+        const { errors } = await service.validateFieldData([required], { f: value })
+        expect(errors.map(e => e.errorCode)).toEqual(['INVALID_TAG_ID'])
+      })
+
+      it('names each wrong id in a list, and wants a list', async () => {
+        expect(await codesFor(FieldType.TAXONOMY, [7, uuid, 0], {}, many)).toEqual([
+          'INVALID_TAG_ID',
+          'INVALID_TAG_ID'
+        ])
+        expect(await codesFor(FieldType.TAXONOMY, 7, {}, many)).toEqual(['INVALID_TYPE'])
+      })
+
+      it('leaves categories as they were', async () => {
+        const options = { taxonomy: 'categories' }
+        expect(await codesFor(FieldType.TAXONOMY, uuid, {}, options)).toEqual([])
+        expect((await codesFor(FieldType.TAXONOMY, 7, {}, options)).length).toBe(1)
+      })
+    })
   })
 })

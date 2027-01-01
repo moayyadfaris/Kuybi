@@ -11,8 +11,11 @@ import { FieldDefinition } from '../entities/field-definition.entity'
 import { FieldType } from '../enums/field-type.enum'
 import { FieldDefinitionRepository } from '../repositories/field-definition.repository'
 import { PostContentRepository } from '../repositories/post-content.repository'
+import { TAXONOMIES } from '../types/field-validation-rules'
 
 import { PostTypesService } from './post-types.service'
+
+const CHOICE_FIELDS = [FieldType.RADIO, FieldType.SELECT, FieldType.MULTISELECT]
 
 /**
  * The custom fields of a post type: snake_case names unique per type (among live fields),
@@ -73,6 +76,7 @@ export class FieldDefinitionsService {
     }
 
     this.validateFieldDefinition(data)
+    this.validateTaxonomyOption(data.fieldType, data.fieldOptions)
     // Entries may still hold values under this name (from a deleted field of the same name)
     if (data.isUnique) await this.assertNoDuplicates(postTypeId, data.name)
 
@@ -166,6 +170,7 @@ export class FieldDefinitionsService {
     const field = await this.findOne(id)
 
     this.validateFieldDefinition({ ...field, ...data })
+    this.validateTaxonomyOption(field.fieldType, data.fieldOptions)
     if (data.isUnique && !field.isUnique)
       await this.assertNoDuplicates(field.postTypeId, field.name)
 
@@ -324,25 +329,23 @@ export class FieldDefinitionsService {
       }
     }
 
-    // Field options validation (basic - Phase 2 will have comprehensive validation)
-    if (field.fieldOptions) {
-      // Validate choices for select/radio/multiselect
-      if (
-        [FieldType.SELECT, FieldType.RADIO, FieldType.MULTISELECT].includes(
-          field.fieldType as FieldType
+    // Checked when the options are left out too: no value is valid without choices
+    if (field.fieldType && CHOICE_FIELDS.includes(field.fieldType)) {
+      const choices = field.fieldOptions?.choices
+      if (!Array.isArray(choices) || choices.length === 0) {
+        throw new BadRequestException(
+          `A ${field.fieldType} field needs fieldOptions.choices, a list with at least one choice`
         )
-      ) {
-        if (!field.fieldOptions.choices || !Array.isArray(field.fieldOptions.choices)) {
-          throw new BadRequestException(
-            'choices must be an array for select/radio/multiselect fields'
-          )
-        }
-        if ((field.fieldOptions.choices as unknown[]).length === 0) {
-          throw new BadRequestException(
-            'choices array cannot be empty for select/radio/multiselect fields'
-          )
-        }
       }
+    }
+  }
+
+  /** Only for options that were sent, so that other settings of an older field can change */
+  private validateTaxonomyOption(fieldType: FieldType, options?: Record<string, unknown>): void {
+    const taxonomy = options?.taxonomy
+    if (fieldType !== FieldType.TAXONOMY || taxonomy === undefined) return
+    if (!TAXONOMIES.some(known => known === taxonomy)) {
+      throw new BadRequestException(`fieldOptions.taxonomy must be ${TAXONOMIES.join(' or ')}`)
     }
   }
 }
