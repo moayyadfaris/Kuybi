@@ -7,6 +7,7 @@ import * as path from 'path'
 import pino from 'pino'
 
 import { elapsedMs, httpLogLevel, httpLogMessage, httpLogProps } from '@core/logging/http-log'
+import { LOG_FILE_TRANSPORT } from '@core/logging/log-file.transport'
 
 /**
  * Pino Logger Configuration
@@ -78,18 +79,16 @@ const buildTransports = (options: {
   targets.push(
     {
       level: 'info' as const,
-      target: 'pino/file',
+      target: LOG_FILE_TRANSPORT,
       options: {
-        destination: path.join(options.activeDir, 'server.log'),
-        mkdir: true
+        destination: path.join(options.activeDir, 'server.log')
       }
     },
     {
       level: 'error' as const,
-      target: 'pino/file',
+      target: LOG_FILE_TRANSPORT,
       options: {
-        destination: path.join(options.activeDir, 'error.log'),
-        mkdir: true
+        destination: path.join(options.activeDir, 'error.log')
       }
     }
   )

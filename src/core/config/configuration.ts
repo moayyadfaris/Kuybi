@@ -132,8 +132,7 @@ export function baseConfiguration(defaults: AppDefaults) {
       shipper: {
         enabled: parseBoolean(process.env.LOG_SHIPPER_ENABLED, false),
         endpoint: process.env.LOG_SHIPPER_ENDPOINT,
-        apiKey: process.env.LOG_SHIPPER_API_KEY,
-        flushOnRotateOnly: parseBoolean(process.env.LOG_SHIPPER_FLUSH_ON_ROTATE, true)
+        apiKey: process.env.LOG_SHIPPER_API_KEY
       }
     },
     database: {

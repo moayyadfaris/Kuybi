@@ -20,9 +20,10 @@ This document explains the new, production-grade logging pipeline shipped on 202
 
 4. **Automated rotation, retention, and shipping**
    - `LogMaintenanceService` (bootstrapped via `LoggingModule`) watches `server.log` and `error.log`, rotating them once they cross `LOG_ROTATE_MAX_BYTES` or at midnight.
+   - Several processes can share one `LOG_DIR` (PM2 instances, the worker). Rotation renames the file, which works in only one process, and every process then opens a new file under the old name (`log-file.transport.ts`). No line is lost and nothing has to be configured. Two processes may rotate right after each other, which leaves a second, small archive.
+   - To follow a log file across rotations, use `tail -F`, not `tail -f`.
    - Archived logs live under `logs/archive/` and are automatically deleted after `LOG_RETENTION_DAYS`.
    - Optional remote shipping: set `LOG_SHIPPER_ENABLED=true`, `LOG_SHIPPER_ENDPOINT=https://...`, and optionally `LOG_SHIPPER_API_KEY`. Each rotated archive is POSTed (streamed) to that endpoint.
-   - Manual scripts (`npm run logs:rotate`, `npm run logs:cleanup`) remain available but are no longer required.
 
 ## How to use the new stack
 
@@ -69,11 +70,11 @@ create(@Body() dto: CreateDto, @ReqLogger() logger: pino.Logger) {
 When the shipper is enabled, every rotated archive triggers a `POST` request with:
 
 - `Content-Type: application/octet-stream`
-- `X-Log-Filename: server_2025-10-25T21-00-00.log`
+- `X-Log-Filename: server_2025-10-25T21-00-00-000Z_1f3a9c0e.log`
 - Optional `Authorization: Bearer <LOG_SHIPPER_API_KEY>`
 - **Body**: raw log file stream (no compression applied by default)
 
-Ensure your receiving endpoint can handle multi-megabyte payloads and responds with `2xx`. Any non-success status is logged as an error and does not delete the local archive.
+Ensure your receiving endpoint can handle multi-megabyte payloads and responds with `2xx`. Any non-success status is logged as an error and does not delete the local archive: the process that made it sends it again at its next check (`LOG_ROTATE_CHECK_INTERVAL`). An archive that was not sent yet when that process stops is not sent later; it stays in the archive folder.
 
 ## Operational checklist
 

@@ -14,6 +14,9 @@ are listed under **Before you upgrade**.
 - If you already have a `taxonomy` field with `fieldOptions.taxonomy` set to `tags`, it now takes numeric tag
   ids. Until now the option had no effect and the field took only UUIDs, which are refused when an entry
   saves that field again.
+- Log archives have a longer name now: `server_<time>_<8 characters>.log`. If you follow a log file with
+  `tail -f`, use `tail -F`, because rotation renames the file.
+- `LOG_SHIPPER_FLUSH_ON_ROTATE` is gone; a value you still set is ignored. Every archive is sent once.
 
 **Added**
 
@@ -26,6 +29,10 @@ are listed under **Before you upgrade**.
 **Fixed**
 
 - A choice field without choices was accepted when `fieldOptions` was left out, and then no value was valid.
+- Log rotation lost the lines written while it ran, and with several processes on one folder (PM2) it also
+  archived lines twice. Every line is now kept once.
+- Log shipping sent only one of two files rotated together, and sent the newest archive again at every check.
+  Each archive is now sent once, and again only if sending it failed.
 
 ## 0.4.0 - 2027-01-01
 

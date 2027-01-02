@@ -37,7 +37,7 @@ Successfully implemented enterprise-grade logging system with file persistence, 
 ### 5. **Log rotation and cleanup**
 
 The app rotates and prunes its own logs (`src/core/logging/log-maintenance.service.ts`):
-files over `LOG_ROTATE_MAX_BYTES` are archived on a periodic check, every file nightly,
+files over `LOG_ROTATE_MAX_BYTES` are archived on a periodic check, every file with lines nightly,
 and archives older than `LOG_RETENTION_DAYS` are deleted (`LOG_ROTATION_ENABLED` turns
 it off). The shell scripts that used to do this by hand (`scripts/rotate-logs.sh`,
 `scripts/cleanup-logs.sh`, `npm run logs:rotate` / `logs:cleanup`) were removed in
@@ -47,8 +47,8 @@ October 2026: they duplicated it, and ignored LOG_RETENTION_DAYS (fixed at 7 day
 
 ```json
 {
-  "logs:view": "tail -f logs/server.log",
-  "logs:view:errors": "tail -f logs/error.log"
+  "logs:view": "tail -F logs/server.log",
+  "logs:view:errors": "tail -F logs/error.log"
 }
 ```
 

@@ -373,10 +373,6 @@ export class BaseEnvironment {
 
   @IsBooleanText()
   @IsOptional()
-  LOG_SHIPPER_FLUSH_ON_ROTATE?: string
-
-  @IsBooleanText()
-  @IsOptional()
   SENTRY_ENABLED?: string
 
   @IsBooleanText()

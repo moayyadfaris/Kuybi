@@ -3,22 +3,37 @@ import { ConfigService } from '@nestjs/config'
 import { Cron, CronExpression } from '@nestjs/schedule'
 import { errorMessage } from '@shared/utils/error.util'
 import { postFile } from '@shared/utils/post-file.util'
+import { randomBytes } from 'crypto'
 import { promises as fsPromises } from 'fs'
 import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 import * as path from 'path'
+import { setTimeout as sleep } from 'timers/promises'
 
 interface LoggingConfig {
   directories: { active: string; archive: string }
   rotation: { enabled: boolean; maxBytes: number; checkIntervalMinutes: number }
   retentionDays: number
-  shipper: { enabled: boolean; endpoint?: string; apiKey?: string; flushOnRotateOnly?: boolean }
+  shipper: { enabled: boolean; endpoint?: string; apiKey?: string }
 }
 
+/**
+ * How long an archive may still receive lines after the rename: every writer notices within
+ * REOPEN_CHECK_MS (log-file.transport.ts), the rest is margin for a busy machine
+ */
+const LATE_LINES_MS = 2000
+
+/**
+ * Rotates, ships and deletes the log files. It runs in every process, and several processes
+ * may share one folder (PM2 instances, the worker). They need no lock: a rename succeeds in
+ * only one of them, and that one ships the archive.
+ */
 @Injectable()
 export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
   private readonly loggingConfig: LoggingConfig
   private intervalRef?: NodeJS.Timeout
   private readonly isTestEnv: boolean
+  /** Archives this process made and still has to send; a failed one stays for the next check */
+  private unsent: string[] = []
 
   constructor(
     private readonly configService: ConfigService,
@@ -29,7 +44,7 @@ export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
       directories: { active: './logs', archive: './logs/archive' },
       rotation: { enabled: true, maxBytes: 10 * 1024 * 1024, checkIntervalMinutes: 15 },
       retentionDays: 7,
-      shipper: { enabled: false, flushOnRotateOnly: true }
+      shipper: { enabled: false }
     })
     this.isTestEnv = this.configService.get<string>('app.env', 'development') === 'test'
   }
@@ -45,7 +60,7 @@ export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
 
     const intervalMs = this.loggingConfig.rotation.checkIntervalMinutes * 60 * 1000
     this.intervalRef = setInterval(() => {
-      this.rotateLargeFiles(false).catch(error =>
+      this.rotate(false).catch(error =>
         this.logger.error({ error: error.message }, 'Failed to run scheduled log rotation')
       )
     }, intervalMs)
@@ -63,45 +78,75 @@ export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
       return
     }
 
-    await this.rotateLargeFiles(true)
+    await this.rotate(true)
     await this.cleanupArchives()
   }
 
-  private async rotateLargeFiles(force: boolean) {
-    const files = ['server.log', 'error.log']
-    await fsPromises.mkdir(this.loggingConfig.directories.active, { recursive: true })
-    await fsPromises.mkdir(this.loggingConfig.directories.archive, { recursive: true })
+  /** Archives the files over the size limit, or with `force` every file that has lines */
+  async rotate(force: boolean) {
+    const { directories, rotation, shipper } = this.loggingConfig
+    await fsPromises.mkdir(directories.active, { recursive: true })
+    await fsPromises.mkdir(directories.archive, { recursive: true })
 
-    for (const file of files) {
-      const filePath = path.join(this.loggingConfig.directories.active, file)
+    const otherDisk: { from: string; to: string }[] = []
+    for (const file of ['server.log', 'error.log']) {
+      const filePath = path.join(directories.active, file)
       const stats = await this.safeStat(filePath)
-      if (!stats) continue
+      if (!stats || stats.size === 0) continue
+      if (!force && stats.size < rotation.maxBytes) continue
 
-      if (!force && stats.size < this.loggingConfig.rotation.maxBytes) {
-        continue
+      // The random part keeps two processes in the same millisecond from replacing each
+      // other's archive
+      const time = new Date().toISOString().replace(/[:.]/g, '-')
+      const archiveName = `${path.parse(file).name}_${time}_${randomBytes(4).toString('hex')}.log`
+      const archivePath = path.join(directories.archive, archiveName)
+
+      try {
+        await fsPromises.rename(filePath, archivePath)
+      } catch (error) {
+        const { code } = error as NodeJS.ErrnoException
+        // Another process renamed it first
+        if (code === 'ENOENT') continue
+        if (code !== 'EXDEV') throw error
+        // The archive folder is on another disk: rename here, copy when no more lines come
+        const from = path.join(directories.active, archiveName)
+        if (!(await this.renameIfPresent(filePath, from))) continue
+        otherDisk.push({ from, to: archivePath })
       }
-
-      const archiveName = `${path.parse(file).name}_${new Date().toISOString().replace(/[:.]/g, '-')}.log`
-      const archivePath = path.join(this.loggingConfig.directories.archive, archiveName)
-
-      await fsPromises.copyFile(filePath, archivePath)
-      await fsPromises.truncate(filePath, 0)
       this.logger.info(
         { source: filePath, destination: archivePath, sizeBytes: stats.size },
         'Rotated log file'
       )
-
-      if (this.loggingConfig.shipper.enabled && !this.loggingConfig.shipper.flushOnRotateOnly) {
-        await this.shipArchive(archivePath)
-      }
+      if (shipper.enabled) this.unsent.push(archivePath)
     }
 
-    if (this.loggingConfig.shipper.enabled && this.loggingConfig.shipper.flushOnRotateOnly) {
-      const recentArchives = await this.listArchives()
-      const newest = recentArchives.sort((a, b) => b.mtimeMs - a.mtimeMs)[0]
-      if (newest) {
-        await this.shipArchive(newest.path)
+    if (otherDisk.length === 0 && this.unsent.length === 0) return
+    // Taken now, so an overlapping run does not send the same archives
+    const toSend = this.unsent
+    this.unsent = []
+    await sleep(LATE_LINES_MS)
+    for (const { from, to } of otherDisk) {
+      try {
+        await fsPromises.copyFile(from, to)
+        await fsPromises.unlink(from)
+      } catch (error) {
+        // Nothing is lost: the lines stay in the active folder
+        this.logger.error({ from, to, error: errorMessage(error) }, 'Failed to move log archive')
       }
+    }
+    for (const archivePath of toSend) {
+      if (!(await this.safeStat(archivePath))) continue // deleted by retention
+      if (!(await this.shipArchive(archivePath))) this.unsent.push(archivePath)
+    }
+  }
+
+  private async renameIfPresent(from: string, to: string): Promise<boolean> {
+    try {
+      await fsPromises.rename(from, to)
+      return true
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+      throw error
     }
   }
 
@@ -110,7 +155,8 @@ export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
     const archives = await this.listArchives()
     for (const archive of archives) {
       if (archive.mtimeMs < cutoff) {
-        await fsPromises.unlink(archive.path)
+        // `force`: another process may have deleted it already
+        await fsPromises.rm(archive.path, { force: true })
         this.logger.debug({ archive: archive.path }, 'Deleted expired archive')
       }
     }
@@ -139,11 +185,12 @@ export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async shipArchive(filePath: string) {
+  /** False when it should be tried again */
+  private async shipArchive(filePath: string): Promise<boolean> {
     const { endpoint, apiKey } = this.loggingConfig.shipper
     if (!endpoint) {
       this.logger.warn('Log shipper is enabled but no endpoint is configured')
-      return
+      return true
     }
 
     try {
@@ -158,8 +205,10 @@ export class LogMaintenanceService implements OnModuleInit, OnModuleDestroy {
       }
 
       this.logger.info({ filePath, endpoint }, 'Shipped log archive to remote sink')
+      return true
     } catch (error) {
       this.logger.error({ filePath, error: errorMessage(error) }, 'Failed to ship log archive')
+      return false
     }
   }
 

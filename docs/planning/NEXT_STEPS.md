@@ -12,10 +12,8 @@ Each is small once decided; the recommendation is what would be built.
 
 | Item                                                 | Now                                                                           | Recommendation                                                                       |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `/metrics` is public                                 | Anyone who can reach the API reads it                                         | Require a token, or block the path at the proxy                                      |
 | Public web rate limit (100 requests / 15 min per IP) | A server-rendered front end sends all visitors from one IP and hits the limit | Exempt the front-end server (shared-secret header); keep the limit for everyone else |
 | Story `details` and post repeater/group values       | Stored as plain text, not sanitized                                           | The front end escapes them on output, or sanitize them on save like WYSIWYG fields   |
-| Log rotation                                         | Runs in every process; PM2 cluster instances rotate the same files            | Rotate in one process (or the worker), or leave rotation to the platform             |
 | Animated GIFs                                        | Image processing keeps only the first frame                                   | Keep the animation (sharp supports it), or document that GIFs are flattened          |
 | Field-level permissions                              | Refused: the API rejects permissions with `fields` (fails closed)             | Keep refusing until there is a real design for field-level editing                   |
 
