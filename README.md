@@ -254,8 +254,9 @@ docker run --env-file .env.production -p 4040:4040 kuybi                  # API
 docker run --env-file .env.production kuybi node dist/worker.js           # worker
 ```
 
-The image runs without root rights and finishes open requests before it stops. Keep `/metrics`
-on your internal network: it asks for no password.
+The image runs without root rights and finishes open requests before it stops. Set
+`METRICS_TOKEN`, or keep `/metrics` on your internal network: without the setting, anyone who
+reaches it can read it.
 
 - **Deploy:** [deployment guide](https://kuybi.dev/docs/operations/deployment) ·
   [PM2](./docs/deployment/PM2_GUIDE.md)

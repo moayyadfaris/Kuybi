@@ -98,6 +98,13 @@ export class BaseEnvironment {
   @IsOptional()
   BCRYPT_ROUNDS?: number
 
+  // Empty turns it off. Spaces would never match what a client sends.
+  @Matches(/^(\S{16,})?$/, {
+    message: '$property must be empty, or at least 16 characters without spaces'
+  })
+  @IsOptional()
+  METRICS_TOKEN?: string
+
   @Type(() => Number)
   @IsInt()
   @IsOptional()

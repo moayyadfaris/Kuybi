@@ -48,7 +48,7 @@ Payments and Notifications follow only if this example leaves something importan
 
 Small once decided. Background and recommendations are in [next steps](docs/planning/NEXT_STEPS.md), written on 22 October 2026: check that each still applies first.
 
-- [ ] `/metrics` needs no password. Require a token, or keep relying on the proxy?
+- [x] `/metrics` asks for a token when `METRICS_TOKEN` is set.
 - [ ] The public API's rate limit counts a server-rendered website as one visitor. Let that server through with a secret header?
 - [ ] Animated GIFs keep only their first frame. Keep the animation, or document it?
 - [ ] Log rotation runs in every process. Rotate in one, or leave it to the platform?

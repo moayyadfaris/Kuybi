@@ -188,6 +188,8 @@ describe('validate', () => {
     ['WORKER_SHUTDOWN_TIMEOUT_MS', 'soon'],
     ['ACCOUNT_LOCKOUT_ENABLED', 'maybe'],
     ['REQUIRE_VERIFIED_EMAIL', 'maybe'],
+    ['METRICS_TOKEN', 'too-short'],
+    ['METRICS_TOKEN', 'long enough but with spaces'],
     ['SENTRY_ENABLED', 'ture'],
     ['AUDIT_ENABLED', 'enabled']
   ])('rejects %s=%s at startup', (key, value) => {

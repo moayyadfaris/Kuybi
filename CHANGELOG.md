@@ -19,6 +19,9 @@ are listed under **Before you upgrade**.
 
 - A `taxonomy` field can hold tags: set `fieldOptions.taxonomy` to `tags` and send their numeric ids. Without
   it the field holds categories, as before. In new or changed options, other values are refused.
+- `METRICS_TOKEN`: when it is set, `/metrics` answers `401` unless the request sends it as a bearer token. In
+  Prometheus, that is `authorization.credentials`. It is empty by default, so nothing changes for you.
+  Projects made with `create:service` get it with `npm run update:service`.
 
 **Fixed**
 

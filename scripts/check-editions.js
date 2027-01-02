@@ -101,6 +101,8 @@ async function until(what, check, seconds = 20) {
   throw new Error(`timed out waiting until ${what}`, { cause: last })
 }
 
+const METRICS_TOKEN = 'metrics-token-of-this-check'
+
 /** Only these settings: nothing from a developer's .env or shell */
 const settings = values => ({
   PATH: env.PATH,
@@ -120,6 +122,7 @@ const settings = values => ({
   OBSERVABILITY_TRACING_ENABLED: 'false',
   // This check asks again until something is done, more often on a slow machine
   THROTTLE_LIMIT: '10000',
+  METRICS_TOKEN,
   ...values
 })
 
@@ -275,6 +278,16 @@ async function check(admin, redis, cache, mail) {
     await until(`${base} is ready`, () => fetch(`${base}/api/health/ready`).then(r => r.ok))
   }
   ok('both are ready once Kuybi is up')
+
+  for (const base of [kuybi, service]) {
+    const headers = { Authorization: `Bearer ${METRICS_TOKEN}` }
+    assert.equal((await fetch(`${base}/metrics`)).status, 401)
+    assert.match(
+      await (await fetch(`${base}/metrics`, { headers })).text(),
+      /^http_requests_total/m
+    )
+  }
+  ok('both serve their metrics only to who has the token')
 
   const email = 'ann@example.com'
   const registered = await call(kuybi, 'POST', '/api/v1/auth/register', {

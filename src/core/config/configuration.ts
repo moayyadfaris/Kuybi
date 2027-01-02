@@ -170,6 +170,10 @@ export function baseConfiguration(defaults: AppDefaults) {
     security: {
       bcryptRounds: parseNumber(process.env.BCRYPT_ROUNDS, DEFAULT_BCRYPT_ROUNDS)
     },
+    metrics: {
+      // Needed to read /metrics; empty: no token needed
+      token: process.env.METRICS_TOKEN || ''
+    },
     rateLimit: {
       ttl: parseInt(process.env.THROTTLE_TTL || '60', 10),
       limit: parseInt(process.env.THROTTLE_LIMIT || '20', 10)
