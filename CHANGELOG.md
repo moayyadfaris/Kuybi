@@ -4,10 +4,14 @@ What changed for people who run Kuybi or build on it. Versions are Git tags. Whi
 version starts with `0.`, a new minor version (`0.2.0`) may need changes on your side; they
 are listed under **Before you upgrade**.
 
-## Unreleased
+## 0.5.0 - 2027-01-02
+
+Rotating the log files no longer loses lines, `/metrics` can ask for a token, and post type fields can hold
+tags.
 
 **Before you upgrade**
 
+- There are no migrations.
 - A `radio`, `select` or `multiselect` field can no longer be created without `fieldOptions.choices`. If a
   script creates such fields and adds the choices later, send them at once. Fields you already have do not
   change.
