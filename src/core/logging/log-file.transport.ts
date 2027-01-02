@@ -2,18 +2,16 @@ import { promises as fs } from 'fs'
 import * as path from 'path'
 import { Writable } from 'stream'
 
-/**
- * The path pino loads in its worker thread. Taken from here, not written as a string, so the
- * service edition (which compiles only imported files) contains this file too.
- */
-export const LOG_FILE_TRANSPORT = __filename
-
 /** How often a writer checks whether its file was renamed by a rotation */
 export const REOPEN_CHECK_MS = 250
 
 const NEWLINE = 10
 
 /**
+ * Pino loads this file in a worker thread, by its path (logger.config.ts). Under ts-node that
+ * thread reads it as an ES module: use nothing here that only CommonJS has, like `__filename`,
+ * and import only from Node.
+ *
  * Writes log lines to a file that other processes also write to and may rename at any time.
  *
  * - After a rename it opens a new file under the old name, so rotation never has to empty a

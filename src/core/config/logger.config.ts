@@ -7,7 +7,6 @@ import * as path from 'path'
 import pino from 'pino'
 
 import { elapsedMs, httpLogLevel, httpLogMessage, httpLogProps } from '@core/logging/http-log'
-import { LOG_FILE_TRANSPORT } from '@core/logging/log-file.transport'
 
 /**
  * Pino Logger Configuration
@@ -45,6 +44,9 @@ const redactPaths = [
   'session.refreshToken',
   'session.accessToken'
 ]
+
+/** Loaded by pino in a worker thread; `.ts` under ts-node, `.js` in the build */
+const LOG_FILE_TRANSPORT = require.resolve('../logging/log-file.transport')
 
 const buildTransports = (options: {
   enableConsole: boolean

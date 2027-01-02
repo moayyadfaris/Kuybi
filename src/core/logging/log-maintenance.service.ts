@@ -9,6 +9,8 @@ import { InjectPinoLogger, PinoLogger } from 'nestjs-pino'
 import * as path from 'path'
 import { setTimeout as sleep } from 'timers/promises'
 
+import { REOPEN_CHECK_MS } from './log-file.transport'
+
 interface LoggingConfig {
   directories: { active: string; archive: string }
   rotation: { enabled: boolean; maxBytes: number; checkIntervalMinutes: number }
@@ -18,9 +20,10 @@ interface LoggingConfig {
 
 /**
  * How long an archive may still receive lines after the rename: every writer notices within
- * REOPEN_CHECK_MS (log-file.transport.ts), the rest is margin for a busy machine
+ * REOPEN_CHECK_MS, the rest is margin for a busy machine. This import also brings the
+ * transport into the service edition, which compiles only imported files.
  */
-const LATE_LINES_MS = 2000
+const LATE_LINES_MS = 8 * REOPEN_CHECK_MS
 
 /**
  * Rotates, ships and deletes the log files. It runs in every process, and several processes

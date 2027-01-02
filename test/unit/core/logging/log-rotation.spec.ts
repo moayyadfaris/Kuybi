@@ -48,10 +48,13 @@ describe('log rotation with several processes', () => {
   }
 
   it('keeps every line once', async () => {
+    const writer = path.join(__dirname, 'support/log-writer.ts')
     for (let i = 0; i < 3; i++) {
       children.push(
-        fork(path.join(__dirname, 'support/log-writer.ts'), [], {
-          execArgv: ['-r', 'ts-node/register', '-r', 'tsconfig-paths/register'],
+        // The ts-node command, as the npm scripts use it: unlike `node -r ts-node/register`,
+        // it is not active in the worker thread where pino loads the transport
+        fork(require.resolve('ts-node/dist/bin'), ['-r', 'tsconfig-paths/register', writer], {
+          execArgv: [],
           env: {
             ...process.env,
             NODE_OPTIONS: '',
